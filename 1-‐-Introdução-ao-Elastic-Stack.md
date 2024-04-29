@@ -45,7 +45,7 @@ O Elasticsearch é utilizado em diversos setores, como:
 | 6.x    | 2017 | Continuou aprimorando o desempenho e a segurança. |
 | 7.x    | 2019 | Introduziu várias novas funcionalidades e melhorias. |
 | 8.x    | 2022 | Continuou a evolução com novas funcionalidades e melhorias. |
-| 8.12.2 | 2024 | Última versão lançada. |
+| 8.13.2 | 2024 | Última versão lançada. |
 
 ### Fundadores do Elasticsearch, Logstash e Kibana
 
