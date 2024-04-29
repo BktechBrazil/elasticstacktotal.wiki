@@ -116,7 +116,7 @@ su - elastic
 cd /opt/elastic/elastic-instancia1
 vi config/elasticsearch.yml
 
-cluster.name: cluster-tornis
+cluster.name: cluster-vinicius
 node.name: node1
 ```
 
