@@ -52,8 +52,6 @@ O Elasticsearch oferece vários níveis de alocação de shards, permitindo um c
 
 3. **Alocação Baseada em Disco**: O Elasticsearch monitora o espaço em disco disponível em cada nó e pode realocar shards para equilibrar o uso do disco em todo o cluster, bem como evitar alocação em nós com pouco espaço disponível.
 
-4. **Alocação Baseada em Cluster**: O Elasticsearch vai tentar equalizar todos os shards em todos os nós que estão presentes naquele cluster (Padrão).
-
 #### Arquitetura Hot, Warm, Cold e Frozen
 
 Esta arquitetura é uma estratégia de gerenciamento de dados que permite otimizar o custo e o desempenho no Elasticsearch, categorizando os dados e os nós em diferentes "temperaturas" com base na frequência de acesso e na necessidade de velocidade de recuperação:
