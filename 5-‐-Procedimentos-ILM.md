@@ -108,3 +108,39 @@ PUT _index_template/sales
   }
 }
 ``` 
+
+```yaml
+POST vendas/_doc
+{
+  "Category": "Office Supplies",
+  "Discount": 0,
+  "ProductName": "Xerox 214",
+  "latitude": 41.6347,
+  "PostalCode": 2740,
+  "ShipStatus": "Shipped Early",
+  "OrderID": "CA-2014-148355",
+  "Segment": "Corporate",
+  "SalesaboveTarget": "null",
+  "Sales": 19,
+  "SalesperCustomer": 19.44,
+  "Profit": 9,
+  "ShipMode": "Standard Class",
+  "CustomerName": "Nick Crebassa",
+  "DaystoShipScheduled": 6,
+  "longitude": -70.9372,
+  "Sub_Category": "Paper",
+  "ProfitRatio": 48,
+  "Quantity": 3,
+  "City": "New Bedford",
+  "ShipDate": "2014-12-29T00:00:00.000Z",
+  "SalesForecast": 25,
+  "OrderDate": "2014-12-25T00:00:00.000Z",
+  "OrderProfitable": "null",
+  "@timestamp": "2014-12-25T00:00:00.000Z",
+  "State": "Massachusetts",
+  "Country": "United States",
+  "Region": "East",
+  "location": "41.6347,-70.9372",
+  "DaystoShipActual": 4
+}
+``` 
