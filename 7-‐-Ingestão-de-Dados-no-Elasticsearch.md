@@ -81,11 +81,23 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
    sudo filebeat keystore add ES_PASSWORD
    ```
 
+Após a criação, é possível verificar a keystore criada através do comando:
+
+   ```bash
+   ls /var/lib/filebeat/
+   ```
+
 2. **Crie e configure o Keystore para o Metricbeat:**
 
    ```bash
    sudo metricbeat keystore create
    sudo metricbeat keystore add ES_PASSWORD
+   ```
+
+Após a criação, é possível verificar a keystore criada através do comando:
+
+   ```bash
+   ls /var/lib/metricbeat/
    ```
 
 3. **Configure o Filebeat para coletar logs do sistema e logs do Tomcat:**
