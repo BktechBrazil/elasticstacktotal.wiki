@@ -81,11 +81,11 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
    sudo filebeat keystore add ES_PASSWORD
    ```
 
-Após a criação, é possível verificar a keystore criada através do comando:
+   No prompt, será solicitada a criação de uma senha para ser armazenada. Neste caso, vamos armazenar a senha de autenticação do usuário elastic. Após a criação, é possível verificar a keystore criada através do comando:
 
-   ```bash
-   ls /var/lib/filebeat/
-   ```
+      ```bash
+      ls /var/lib/filebeat/
+      ```
 
 2. **Crie e configure o Keystore para o Metricbeat:**
 
@@ -94,11 +94,11 @@ Após a criação, é possível verificar a keystore criada através do comando:
    sudo metricbeat keystore add ES_PASSWORD
    ```
 
-Após a criação, é possível verificar a keystore criada através do comando:
+   No prompt, será solicitada a criação de uma senha para ser armazenada. Neste caso, vamos armazenar a senha de autenticação do usuário elastic. Após a criação, é possível verificar a keystore criada através do comando:
 
-   ```bash
-   ls /var/lib/metricbeat/
-   ```
+      ```bash
+      ls /var/lib/metricbeat/
+      ```
 
 3. **Configure o Filebeat para coletar logs do sistema e logs do Tomcat:**
 
@@ -121,6 +121,7 @@ Após a criação, é possível verificar a keystore criada através do comando:
    - Baixe um arquivo de log do Tomcat para teste:
 
      ```bash
+     cd /tmp/
      wget https://raw.githubusercontent.com/tornis/esstackenterprise/master/cap04-ingestao/tomcat.log
      ```
 
@@ -142,7 +143,7 @@ Após a criação, é possível verificar a keystore criada através do comando:
        ssl.verification_mode: "none"
      
      output.elasticsearch:
-       hosts: ["localhost:9200","localhost:9201","localhost:9202"]
+       hosts: ["localhost:9200","localhost:9201","localhost:9203"]
        preset: balanced
        protocol: "https"
        username: "elastic"
@@ -155,6 +156,7 @@ Após a criação, é possível verificar a keystore criada através do comando:
    - Habilite o módulo system:
 
      ```bash
+     cd /opt/elastic/
      sudo metricbeat modules enable system
      ```
 
@@ -166,7 +168,7 @@ Após a criação, é possível verificar a keystore criada através do comando:
        ssl.verification_mode: "none"
 
      output.elasticsearch:
-       hosts: ["localhost:9200","localhost:9201","localhost:9202"]
+       hosts: ["localhost:9200","localhost:9201","localhost:9203"]
        preset: balanced
        protocol: "https"
        username: "elastic"
@@ -216,6 +218,12 @@ Após a criação, é possível verificar a keystore criada através do comando:
 
 Após completar esses passos, você terá o Filebeat configurado para coletar logs do sistema e do Tomcat, utilizando o recurso de multiline para logs do Tomcat, e o Metricbeat configurado para coletar métricas do sistema. Ambos os serviços estão seguramente configurados para comunicar com o Elasticsearch, usando senhas armazenadas no Keystore.
 
+Ao final do laboratório, parar os serviços do filebeat e metricbeat, para evitar conflitos com os próximos laboratórios:
+
+   ```bash
+   sudo systemctl stop filebeat
+   sudo systemctl stop metricbeat
+   ```
 
 ### 6.3 - Laboratório 2 - Instalando e Configurando o Elastic Agent e o Fleet Server
 
@@ -240,6 +248,15 @@ Após definido o endereço ip, o Fleet irá instalar a Policy conforme figura ab
 <img src="https://github.com/tornis/elasticstacktotal/blob/images/4.png" alt="drawing" width="600"/>
 
 Agora ele fornece um passo a passo de como instar o Elastic Agent para que o o Fleet Server fique disponível. Siga os passo abaixo: 
+
+**Observação importante:**
+
+Logar com o usuário root:
+
+```bash
+su - root
+# No prompt, será solicitada a senha do usuário de acesso à máquina
+```
 
 <img src="https://github.com/tornis/elasticstacktotal/blob/images/5.png" alt="drawing" width="600"/>
 
