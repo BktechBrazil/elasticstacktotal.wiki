@@ -442,27 +442,25 @@ Da mesma forma, o Dev Tools também permite testar pipelines usando a API de sim
 ```json
 PUT _ingest/pipeline/meu_pipeline
 {
-  "meu_pipeline": {
-    "processors": [
-      {
-        "set": {
-          "field": "idade",
-          "value": "40"
-        }
-      },
-      {
-        "dissect": {
-          "field": "classificacao",
-          "pattern": "%{fornecedor_status} %{fornecedor_negativado} %{fornecedor_ativo_receita}"
-        }
-      },
-      {
-        "html_strip": {
-          "field": "descricao_fornecedor"
-        }
+  "processors": [
+    {
+      "set": {
+        "field": "idade",
+        "value": "40"
       }
-    ]
-  }
+    },
+    {
+      "dissect": {
+        "field": "classificacao",
+        "pattern": "%{fornecedor_status} %{fornecedor_negativado} %{fornecedor_ativo_receita}"
+      }
+    },
+    {
+      "html_strip": {
+        "field": "descricao_fornecedor"
+      }
+    }
+  ]
 }
 
    ```
