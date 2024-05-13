@@ -269,7 +269,7 @@ Vamos agora ajustar os seguintes parâmetros do arquivo elasticsearch.yml na ins
 cd /opt/elastic/elastic-instancia2
 vi config/elasticsearch.yml
 
-cluster.name: cluster-tornis
+cluster.name: cluster-vinicius
 node.name: node2
 http.port: 9201
 transport.port: 9301
@@ -316,7 +316,7 @@ Vamos agora ajustar os seguintes parâmetros do arquivo elasticsearch.yml na ins
 cd /opt/elastic/elastic-instancia3
 vi config/elasticsearch.yml
 
-cluster.name: cluster-tornis
+cluster.name: cluster-vinicius
 node.name: node3
 http.port: 9203
 transport.port: 9303
