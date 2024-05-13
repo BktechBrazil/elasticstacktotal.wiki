@@ -318,8 +318,8 @@ vi config/elasticsearch.yml
 
 cluster.name: cluster-vinicius
 node.name: node3
-http.port: 9203
-transport.port: 9303
+http.port: 9202
+transport.port: 9302
 ```
 
 #### **Configurando Heap da Instância 3 do Elastisearch**
