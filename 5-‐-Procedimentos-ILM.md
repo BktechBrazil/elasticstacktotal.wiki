@@ -1,4 +1,4 @@
-```yaml
+```json
 PUT _index_template/sales
 {
   "index_patterns": ["vendas-*"], 
@@ -109,7 +109,7 @@ PUT _index_template/sales
 }
 ``` 
 
-```yaml
+```json
 POST vendas/_doc
 {
   "Category": "Office Supplies",
@@ -144,3 +144,14 @@ POST vendas/_doc
   "DaystoShipActual": 4
 }
 ``` 
+
+```json
+PUT vendas-000001
+{
+  "aliases": {
+    "vendas": {
+      "is_write_index": true
+    }
+  }
+}
+```
