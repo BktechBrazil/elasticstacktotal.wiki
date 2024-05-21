@@ -118,6 +118,7 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
          enabled: true
      ```
    - Atualize a configuração do filebeat.yml
+     ```yaml
      setup.kibana:
        host: "https://localhost:5601"
        ssl.verification_mode: "none"
