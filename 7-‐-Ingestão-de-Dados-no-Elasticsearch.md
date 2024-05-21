@@ -149,7 +149,7 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
        ssl.verification_mode: "none"
 
      output.elasticsearch:
-       hosts: ["localhost:9200","localhost:9201","localhost:9203"]
+       hosts: ["localhost:9200","localhost:9201","localhost:9202"]
        preset: balanced
        protocol: "https"
        username: "elastic"
