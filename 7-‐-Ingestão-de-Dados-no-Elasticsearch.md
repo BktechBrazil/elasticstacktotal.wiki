@@ -1,4 +1,4 @@
-### 6.1 - Fundamentos da Ingestão de Dados no Elasticsearch 
+### 7.1 - Fundamentos da Ingestão de Dados no Elasticsearch 
 
 A ingestão de dados é um aspecto crucial do uso do Elasticsearch, permitindo que você colete, enriqueça, transforme e indexe seus dados de várias fontes. Várias ferramentas podem ser usadas para esse fim, cada uma com suas particularidades: Ingest Pipelines, Beats, Elastic Agent e Logstash.
 
@@ -50,7 +50,7 @@ Possíveis arquiteturas:
 
 <img src="https://www.golinuxcloud.com/wp-content/uploads/2020/01/ELK_Stack_component.jpg" alt="drawing" width="600"/>
 
-### 6.2 - Laboratório 1 - Instalando e Configurando o Filebeat e Metricbeat
+### 7.2 - Laboratório 1 - Instalando e Configurando o Filebeat e Metricbeat
 
 Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebeat e o Metricbeat no Linux Ubuntu, incluindo a configuração para a coleta de logs do sistema e logs do Tomcat, além de métricas do sistema. Também cobriremos o uso do Keystore para proteger informações sensíveis como senhas.
 
@@ -225,7 +225,7 @@ Ao final do laboratório, parar os serviços do filebeat e metricbeat, para evit
    sudo systemctl stop metricbeat
    ```
 
-### 6.3 - Laboratório 2 - Instalando e Configurando o Elastic Agent e o Fleet Server
+### 7.3 - Laboratório 2 - Instalando e Configurando o Elastic Agent e o Fleet Server
 
 Neste laboratório, você aprenderá a instalar e configurar o Elastic Agent e o Fleet Server no Linux Ubuntu. O Elastic Agent é uma ferramenta unificada para coleta de dados que pode ser gerenciada centralmente pelo Kibana usando o Fleet. Vamos configurar o Elastic Agent para coletar logs e métricas do sistema. Para isso siga os passos abaixo: 
 
@@ -271,7 +271,7 @@ Após feito a confirmação podemos voltar a tela do Fleet no qual podemos const
 <img src="https://github.com/tornis/elasticstacktotal/blob/images/7.png" alt="drawing" width="800"/>
 
 
-### 6.4 - Logstash - Indexando Banco de Dados
+### 7.4 - Logstash - Indexando Banco de Dados
 
 Neste tópico, vamos explorar como indexar dados de um banco de dados SQLite no Elasticsearch usando o Logstash. Vamos seguir um passo a passo para preparar o ambiente, configurar o Logstash e finalmente indexar os dados.
 
@@ -421,7 +421,7 @@ Após configurar o arquivo `pipelines.yml`, podemos iniciar o Logstash para proc
 
 Ao executar esses passos, o Logstash irá periodicamente consultar o banco de dados SQLite conforme definido na consulta SQL em `database.conf`, e indexar os resultados no Elasticsearch. Você pode verificar o sucesso da operação observando os logs do Logstash e também verificando se os dados aparecem no índice especificado no Elasticsearch.
 
-#### 6.5 - Utilizando o Ingest Pipelines
+#### 7.5 - Utilizando o Ingest Pipelines
 
 Nesta seção, exploraremos uma outra abordagem de ingestão e tratamento de dados: os Ingest Pipelines. Uma distinção importante dos Ingest Pipelines em relação ao Logstash e aos Beats é que eles não buscam ativamente os dados para tratamento; em vez disso, os Ingest Pipelines recebem e processam as informações diretamente.
 
@@ -436,7 +436,7 @@ No Kibana, abra o menu principal e clique em Stack Management > Ingest Pipelines
 Antes de usar um pipeline em produção, é recomendado que você teste ele utilizando documentos de amostra. Ao criar ou editar um pipeline no Kibana, clique em "Add documents". Na aba Documents, forneça documentos de amostra e clique em "Run the pipeline".
 Da mesma forma, o Dev Tools também permite testar pipelines usando a API de simulação de pipeline. Você pode especificar um pipeline configurado no caminho da solicitação.
 
-### 6.6 - Laboratório 3 - Criando um Ingest Pipeline
+### 7.6 - Laboratório 3 - Criando um Ingest Pipeline
 
 
 ```json
