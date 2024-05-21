@@ -100,7 +100,7 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
       ls /var/lib/metricbeat/
       ```
 
-3. **Configure o Filebeat para coletar logs do sistema e logs do Tomcat:**
+3. **Configure o Filebeat para coletar logs do sistema:**
 
    - Habilite o módulo system:
 
@@ -117,33 +117,13 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
        auth:
          enabled: true
      ```
-
-   - Baixe um arquivo de log do Tomcat para teste:
-
-     ```bash
-     cd /tmp/
-     wget https://raw.githubusercontent.com/tornis/esstackenterprise/master/cap04-ingestao/tomcat.log
-     ```
-
-   - Configure o Filebeat para ler o log do Tomcat com suporte a multiline:
-
-     Edite `/etc/filebeat/filebeat.yml`:
-
-     ```yaml
-     filebeat.inputs:
-     - type: filestream
-       paths:
-         - /tmp/tomcat.log
-       multiline.pattern: '^[[:space:]]+(at|\.{3})[[:space:]]+\b|^Caused by:'
-       multiline.negate: false
-       multiline.match: after
-
+   - Atualize a configuração do filebeat.yml
      setup.kibana:
        host: "https://localhost:5601"
        ssl.verification_mode: "none"
      
      output.elasticsearch:
-       hosts: ["localhost:9200","localhost:9201","localhost:9203"]
+       hosts: ["localhost:9200","localhost:9201","localhost:9202"]
        preset: balanced
        protocol: "https"
        username: "elastic"
