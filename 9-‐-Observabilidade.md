@@ -73,3 +73,21 @@ O módulo de Cases no Kibana ajuda a organizar e gerenciar incidentes e investig
 * Rastreamento de Status: Acompanhe o status dos casos, desde a criação até a resolução, garantindo que nenhum problema seja negligenciado.
 * Relatórios de Incidentes: Gere relatórios detalhados sobre incidentes e investigações, facilitando a análise posterior e a melhoria contínua dos processos de resposta a incidentes.
 
+
+### 9.2 - Laboratório 1 - Instalando uma aplicação teste
+
+Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebeat e o Metricbeat no Linux Ubuntu, incluindo a configuração para a coleta de logs do sistema e logs do Tomcat, além de métricas do sistema. Também cobriremos o uso do Keystore para proteger informações sensíveis como senhas.
+
+#### Instalação dos Beats
+
+```bash
+   cd /opt/elastic/
+   wget https://github.com/BktechBrazil/elasticstacktotal/blob/main/find_search.tar.gz
+   tar zxfv find_search.tar.gz
+   apt install python3.8-venv
+   python3 -m venv venv
+   source venv/bin/activate
+   cd find_search/
+   pip3 install -r requirements.txt
+   python3 manage.py runserver 0.0.0.0:8080
+   ```
