@@ -82,7 +82,7 @@ Neste laboratório, você aprenderá a instalar, configurar e utilizar o Filebea
 
 ```bash
    cd /opt/elastic/
-   wget https://github.com/BktechBrazil/elasticstacktotal/blob/main/find_search.tar.gz
+   wget https://github.com/BktechBrazil/elasticstacktotal/raw/main/find_search.tar.gz
    tar zxfv find_search.tar.gz
    apt install python3.8-venv
    python3 -m venv venv
