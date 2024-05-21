@@ -698,3 +698,151 @@ Neste laboratório, aprenderemos a unificar e organizar o acesso a múltiplos í
 #### Conclusão
 
 Você aprendeu a criar e configurar aliases para unificar o acesso a múltiplos índices no Elasticsearch, além de poder restringir o acesso a informações especificas de determinados índices. Com o alias, também é possível aplicar o versionamento de um índice sem que o seu nome original seja alterado. 
+
+### 5.7 - Laboratório 4 - Aplicando todas as configurações de índice de uma só vez
+
+Neste laboratório, aprenderemos a configurar todos os parâmetros vistos nessa aula de uma só vez. Adicionalmente, vamos atrelar a essas configurações uma política de ILM para entendermos que também podemos definir tudo isso no momento da criação do índice. Primeiro, vamos criar a política que queremos atrelar aos índices em questão; depois, criaremos o que chamamos de componente template, além de atrelar ele a um index template. Por fim, faremos um bulk em dois índices para verificar as configurações feitas.
+
+#### Passo 1: Criação da política de ILM
+
+1. **Definir a política `policy_pessoas`:**
+
+   ```json
+   PUT _ilm/policy/policy_pessoas
+   {
+     "policy": {
+       "phases": {
+         "hot": {
+           "actions": {
+          }
+         },
+         "warm": {
+           "min_age": "1d",
+           "actions": {
+             "forcemerge": {
+               "max_num_segments": 1
+             }
+           }
+         },
+         "cold": {
+           "min_age": "7d",
+           "actions": {
+             "freeze": {}
+           }
+         },
+         "delete": {
+           "min_age": "30d",
+           "actions": {
+             "delete": {}
+           }
+         }
+       }
+     }
+   }
+
+
+#### Passo 2: Criação do component template
+
+   Vamos criar o component template a atrelar às novas configurações a ILM Policy.
+
+1. **Definir o component template `ct_pessoas`:**
+
+   ```json
+   PUT _component_template/ct_pessoas
+   {
+     "template": {
+       "settings": {
+         "number_of_shards": 1,
+         "number_of_replicas": 1,
+         "index.lifecycle.name": "policy_pessoas"
+       },
+       "mappings": {
+         "properties": {
+           "nome": {
+             "type": "text"
+           },
+           "idade": {
+             "type": "integer"
+           },
+           "sexo": {
+             "type": "keyword"
+           },
+           "uf": {
+             "type": "keyword"
+           }
+         }
+       },
+       "aliases": {
+         "pessoas": {}
+       }
+     }
+   }
+   ```
+
+
+#### Passo 3: Criação do index template
+
+   Nesta etapa vamos criar o template do índice contendo todas as informações que criamos e vamos também atrelar um padrão de nome para os índices se associarem a esse template.
+
+1. **Definir o index template `it_pessoas`:**
+
+   ```json
+   PUT _index_template/it_pessoas
+   {
+     "index_patterns": ["pessoas_*"],
+     "composed_of": ["ct_pessoas"]
+   }
+
+
+#### Passo 4: Indexar documentos de exemplo
+
+1. **Indexar documentos no índice `pessoas_rj`:**
+
+   ```json
+   POST /_bulk
+   { "index" : { "_index" : "pessoas_rj", "_id" : "1" } }
+   { "nome" : "João da Silva", "sexo" : "masculino", "idade" : 19, "uf" : "RJ" }
+   { "index" : { "_index" : "pessoas_rj", "_id" : "2" } }
+   { "nome" : "Maria Oliveira", "sexo" : "feminino", "idade" : 28, "uf" : "RJ" }
+   { "index" : { "_index" : "pessoas_rj", "_id" : "3" } }
+   { "nome" : "Roberto Carlos", "sexo" : "masculino", "idade" : 35, "uf" : "RJ" }
+   { "index" : { "_index" : "pessoas_rj", "_id" : "4" } }
+   { "nome" : "Ana Maria", "sexo" : "feminino", "idade" : 14, "uf" : "RJ" }
+   { "index" : { "_index" : "pessoas_rj", "_id" : "5" } }
+   { "nome" : "Paulo Souza", "sexo" : "masculino", "idade" : 15, "uf" : "RJ" }
+   ```
+
+2. **Indexar documentos no índice `pessoas_sp`:**
+
+   ```json
+   POST /_bulk
+   { "index" : { "_index" : "pessoas_sp", "_id" : "1" } }
+   { "nome" : "Bruno Garcia", "sexo" : "masculino", "idade" : 22, "uf" : "SP" }
+   { "index" : { "_index" : "pessoas_sp", "_id" : "2" } }
+   { "nome" : "Renata Santos", "sexo" : "feminino", "idade" : 30, "uf" : "SP" }
+   { "index" : { "_index" : "pessoas_sp", "_id" : "3" } }
+   { "nome" : "Gilberto Ferreira", "sexo" : "masculino", "idade" : 48, "uf" : "SP" }
+   { "index" : { "_index" : "pessoas_sp", "_id" : "4" } }
+   { "nome" : "Maria Silva", "sexo" : "feminino", "idade" : 12, "uf" : "SP" }
+   { "index" : { "_index" : "pessoas_sp", "_id" : "5" } }
+   { "nome" : "Pedro Borges", "sexo" : "masculino", "idade" : 15, "uf" : "SP" }
+   ```
+
+
+#### Passo 5: Verificar indexação e aplicação das configurações
+
+   ```json
+   GET pessoas_rj
+   ```
+
+   ```json
+   GET pessoas_sp
+   ```
+
+   ```json
+   GET pessoas/_search
+   ```
+
+#### Conclusão
+
+Você aprendeu a aplicar todas as configurações vistas nessa página em poucas operações. Configuramos uma política de ILM, atrelamos essa política a um component template onde adicionamos configurações do índice e mapeamento dos campos esperados; após isso, associamos essas criações a um template de índice, que ficou responsável por encontrar novos índices que atendesse aos critérios passados e aplicasse neles as configurações criadas.
