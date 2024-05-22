@@ -338,7 +338,7 @@ Após preparar o ambiente, vamos configurar o pipeline do Logstash para indexar 
 
    output {
            elasticsearch {
-                   hosts => ["https://localhost:9200","localhost:9201","https://localhost:9203"]
+                   hosts => ["https://localhost:9200","localhost:9201","https://localhost:9202"]
                    ssl_enabled => true
                    ssl_verification_mode => "none"
                    index => "chinook-%{+YYYY.MM.dd}"
