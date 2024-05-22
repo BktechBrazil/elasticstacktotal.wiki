@@ -252,7 +252,7 @@ Após feito a confirmação podemos voltar a tela do Fleet no qual podemos const
 <img src="https://github.com/tornis/elasticstacktotal/blob/images/7.png" alt="drawing" width="800"/>
 
 
-### 7.4 - Logstash - Indexando Banco de Dados
+### 7.4 - Laboratório 3 - Logstash - Indexando Banco de Dados
 
 Neste tópico, vamos explorar como indexar dados de um banco de dados SQLite no Elasticsearch usando o Logstash. Vamos seguir um passo a passo para preparar o ambiente, configurar o Logstash e finalmente indexar os dados.
 
@@ -299,7 +299,8 @@ Neste tópico, vamos explorar como indexar dados de um banco de dados SQLite no 
    sudo -u elastic wget -P /opt/elastic https://artifacts.elastic.co/downloads/logstash/logstash-8.12.1-linux-x86_64.tar.gz
    cd /opt/elastic
    sudo -u elastic tar -xzf logstash-8.12.1-linux-x86_64.tar.gz
-   cd logstash-8.12.1 
+   mv logstash-8.12.1 logstash
+   cd logstash
    ```
 
 #### Configuração do Logstash
@@ -375,13 +376,13 @@ Para ajustar o Logstash para carregar a configuração específica do arquivo `d
    No diretório de instalação do Logstash, edite ou crie o arquivo `pipelines.yml`. Especifique o caminho do arquivo de configuração `database.conf`:
 
    ```bash
-   cd /opt/elastic/logstash-8.12.1
+   cd /opt/elastic/logstash
    sudo -u elastic vi config/pipelines.yml
    ```
 
    ```yaml
    - pipeline.id: chinook_pipeline
-     path.config: "/opt/elastic/logstash-8.12.1/config/database.conf"
+     path.config: "/opt/elastic/logstash/config/database.conf"
    ```
 
    Aqui, `pipeline.id` é um identificador único para o pipeline, e `path.config` aponta para o arquivo de configuração que acabamos de criar.
@@ -395,14 +396,169 @@ Após configurar o arquivo `pipelines.yml`, podemos iniciar o Logstash para proc
    Navegue até o diretório do Logstash e execute o seguinte comando para iniciar o processo de ingestão:
 
    ```bash
-   sudo -u elastic /opt/elastic/logstash-8.12.1/bin/logstash
+   sudo -u elastic /opt/elastic/logstash/bin/logstash
    ```
 
    Esse comando inicia o Logstash e carrega a configuração especificada, iniciando a coleta de dados do banco de dados SQLite e indexando-os no Elasticsearch.
 
 Ao executar esses passos, o Logstash irá periodicamente consultar o banco de dados SQLite conforme definido na consulta SQL em `database.conf`, e indexar os resultados no Elasticsearch. Você pode verificar o sucesso da operação observando os logs do Logstash e também verificando se os dados aparecem no índice especificado no Elasticsearch.
 
-#### 7.5 - Utilizando o Ingest Pipelines
+### 7.5 - Laboratório 4 - Logstash - Indexando grandes bases de dados
+
+Neste laboratório, vamos explorar o Logstash como uma alternativa de indexação de arquivos CSV. A interface do Kibana oferece a opção de subir arquivos diretamente do browser, no entanto, o limite do tamanho desses arquivos é 100MB. O Logstash é um caminho prático e de fácil manuseio para ler esses arquivos, aplicar transformações, se necessário, e indexar no Elasticsearch, por exemplo. 
+
+#### Preparação do Ambiente
+
+O Dataset foi instalado nas máquinas, uma vez que, pelo seu tamanho, não seria possível importá-lo de um repositório do GitHub.
+
+1. **Criação do template do índice:**
+
+   Antes de realizarmos a indexação do dataset, vamos criar um mapeamento para os campos dessa base, de forma que o Elastic mapeie da forma correta os campos, otimizando armazenamento e garantindo performance nas buscas.
+
+   Acesse o DevTools do Kibana, e envie a requisição de criação do template do índice `air_quality`:
+
+   ```json
+   PUT air_quality
+   {
+     "mappings": {
+       "properties": {
+         "id_station": {
+           "type": "keyword"
+         },
+         "indicator_code": {
+           "type": "keyword"
+         },
+         "indicator_name": {
+           "type": "text",
+           "fields": {
+             "keyword": {
+               "type": "keyword"
+             }
+           }
+         },
+         "indicator_dimension": {
+           "type": "keyword"
+         },
+         "value": {
+           "type": "float"
+         },
+         "datetime": {
+           "type": "date"
+         },
+         "source": {
+           "type": "keyword"
+         }
+       }
+     }
+   }
+   ```
+
+2. **Criação do arquivo de configuração:**
+
+   Crie o arquivo `config/kaggle.conf` no diretório do Logstash com o seguinte conteúdo:
+
+   ```bash
+   sudo -u elastic vi config/kaggle.conf
+   ```
+
+   ```conf
+   input {
+         file {
+            path => "/opt/elastic/datasets/kaggle_sample.csv"
+            start_position => "beginning"
+            sincedb_path => "/dev/null"
+         }
+   }
+
+   filter {
+          csv {
+            separator => ","
+            skip_header => "true"
+            columns => [
+              "id_station", "indicator_code", "indicator_name", "indicator_dimension",
+              "value", "datetime", "source"
+            ]
+          }
+
+          mutate {
+            convert => {
+              "value" => "float"
+            }
+            remove_field => ["log","host","event","message","@version"]
+          }
+
+          date {
+            match => ["datetime", "YYYY-MM-DD HH:mm:ss"]
+            target => "datetime"
+          }
+   }
+
+   output {
+          elasticsearch {
+            hosts => ["https://localhost:9200","https://localhost:9201","https://localhost:9202"]
+            ssl_enabled => true
+            ssl_verification_mode => "none"
+            index => "air_quality"
+            user => "elastic"
+            password => "123456"
+          }
+   }
+   ```
+
+   **Explicação:**
+
+   - **input/file**: Define a configuração para coletar dados de algum arquivo local.
+     - `path`: Especifica o caminho do arquivo ou arquivos que o Logstash deve monitorar e ler. O caminho pode incluir curingas para ler múltiplos arquivos ou diretórios.
+     - `start_position`: Define a posição inicial de leitura do arquivo quando ele é encontrado pela primeira vez. Pode ser `beginning` (início) ou `end` (final).
+     - `sincedb_path`: Especifica o caminho para o arquivo `sincedb`, que armazena o estado de leitura do arquivo. Isso permite que o Logstash continue de onde parou após uma reinicialização ou interrupção.
+   
+   - **filter**: Configura o filtro para analisar os campos com necessidade de transformação.
+     - `csv`: Interpreta e processa dados de arquivos CSV.
+     - `mutate`: Permite diversas transformações nos campos de dados.
+     - `date`: Analisa e converte campos de data/hora para o formato de tempo padrão do Elasticsearch.
+
+   - **output/elasticsearch**: Define como os dados serão enviados para o Elasticsearch.
+     - `hosts`: Endereços dos nós do Elasticsearch.
+     - `ssl_enabled` e `ssl_verification_mode`: Configurações para o uso de SSL.
+     - `index`: Padrão de nomeação do índice no Elasticsearch.
+     - `user` e `password`: Credenciais para o Elasticsearch.
+
+Para ajustar o Logstash para carregar a configuração específica do arquivo `kaggle.conf`, precisamos editar o arquivo `pipelines.yml`, que gerencia múltiplos pipelines dentro do Logstash. Veja como proceder:
+
+#### Ajuste do Arquivo `pipelines.yml`
+
+1. **Editar o Arquivo `pipelines.yml`:**
+
+   No diretório de instalação do Logstash, edite o arquivo `pipelines.yml`. Especifique o caminho do arquivo de configuração `kaggle.conf`:
+
+   ```bash
+   cd /opt/elastic/logstash
+   sudo -u elastic vi config/pipelines.yml
+   ```
+
+   ```yaml
+   - pipeline.id: kaggle
+     path.config: "/opt/elastic/logstash/config/kaggle.conf"
+   ```
+
+   Aqui, `pipeline.id` é um identificador único para o pipeline, e `path.config` aponta para o arquivo de configuração que acabamos de criar.
+
+#### Iniciando o Logstash
+
+Após configurar o arquivo `pipelines.yml`, podemos iniciar o Logstash para processar os dados conforme definido.
+
+1. **Iniciar o Logstash:**
+
+   Navegue até o diretório do Logstash e execute o seguinte comando para iniciar o processo de ingestão:
+
+   ```bash
+   sudo -u elastic /opt/elastic/logstash/bin/logstash
+   ```
+
+   Esse comando inicia o Logstash e carrega a configuração especificada, iniciando a coleta de dados do arquivo CSV e indexando-os no Elasticsearch.
+
+
+### 7.6 - Utilizando o Ingest Pipelines
 
 Nesta seção, exploraremos uma outra abordagem de ingestão e tratamento de dados: os Ingest Pipelines. Uma distinção importante dos Ingest Pipelines em relação ao Logstash e aos Beats é que eles não buscam ativamente os dados para tratamento; em vez disso, os Ingest Pipelines recebem e processam as informações diretamente.
 
@@ -417,7 +573,7 @@ No Kibana, abra o menu principal e clique em Stack Management > Ingest Pipelines
 Antes de usar um pipeline em produção, é recomendado que você teste ele utilizando documentos de amostra. Ao criar ou editar um pipeline no Kibana, clique em "Add documents". Na aba Documents, forneça documentos de amostra e clique em "Run the pipeline".
 Da mesma forma, o Dev Tools também permite testar pipelines usando a API de simulação de pipeline. Você pode especificar um pipeline configurado no caminho da solicitação.
 
-### 7.6 - Laboratório 3 - Criando um Ingest Pipeline
+### 7.7 - Laboratório 5 - Criando um Ingest Pipeline
 
 
 ```json
@@ -489,4 +645,91 @@ POST fornecedor_teste/_doc/1
     "descricao_fornecedor": "<br>teste de remoçao html</br>"
     
 }
+   ```
+
+
+### 7.8 - Laboratório 6 - Usando um Ingest Pipeline para atualizar documentos
+
+1. **Criar o índice:**
+   ```json
+   PUT informacoes_pessoas
+   {
+     "mappings": {
+       "properties": {
+         "nome": {
+           "type": "text"
+         },
+         "idade": {
+           "type": "integer"
+         },
+         "sexo": {
+           "type": "keyword"
+         },
+         "ddd": {
+           "type": "keyword"
+         },
+         "numero_telefone": {
+           "type": "keyword"
+         },
+         "uf": {
+           "type": "keyword"
+         }
+       }
+     }
+   }
+   ```
+
+2. **Indexar documentos:**
+   ```json
+   POST _bulk
+   {"index": {"_index": "informacoes_pessoas", "_id": 1}}
+   {"nome": "Ana Silva", "idade": 28, "sexo": "F", "ddd": "11", "numero_telefone": "912345678", "uf": "SP"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 2}}
+   {"nome": "Bruno Pereira", "idade": 35, "sexo": "M", "ddd": "21", "numero_telefone": "923456789", "uf": "RJ"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 3}}
+   {"nome": "Carlos Almeida", "idade": 42, "sexo": "M", "ddd": "31", "numero_telefone": "934567890", "uf": "MG"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 4}}
+   {"nome": "Daniela Costa", "idade": 29, "sexo": "F", "ddd": "41", "numero_telefone": "945678901", "uf": "PR"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 5}}
+   {"nome": "Eduardo Lima", "idade": 33, "sexo": "M", "ddd": "51", "numero_telefone": "956789012", "uf": "RS"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 6}}
+   {"nome": "Fernanda Souza", "idade": 26, "sexo": "F", "ddd": "61", "numero_telefone": "967890123", "uf": "DF"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 7}}
+   {"nome": "Gabriel Oliveira", "idade": 39, "sexo": "M", "ddd": "71", "numero_telefone": "978901234", "uf": "BA"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 8}}
+   {"nome": "Helena Martins", "idade": 31, "sexo": "F", "ddd": "81", "numero_telefone": "989012345", "uf": "PE"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 9}}
+   {"nome": "Igor Santos", "idade": 37, "sexo": "M", "ddd": "91", "numero_telefone": "990123456", "uf": "PA"}
+   {"index": {"_index": "informacoes_pessoas", "_id": 10}}
+   {"nome": "Juliana Ramos", "idade": 25, "sexo": "F", "ddd": "65", "numero_telefone": "901234567", "uf": "MT"}
+   ```
+
+   ```json
+   GET informacoes_pessoas/_search
+   ```
+
+
+3. **Criar Ingest Pipeline:**
+   ```json
+   PUT _ingest/pipeline/numero_completo_pipeline
+   {
+     "description": "Pipeline para combinar DDD e número de telefone em um único campo",
+     "processors": [
+       {
+         "script": {
+           "source": "ctx.numero_completo = ctx.ddd + ctx.numero_telefone"
+         }
+       }
+     ]
+   }
+   ```
+
+
+4. **Atualizar índice:**
+   ```json
+   POST informacoes_pessoas/_update_by_query?pipeline=numero_completo_pipeline
+   ```
+
+   ```json
+   GET informacoes_pessoas/_search
    ```
