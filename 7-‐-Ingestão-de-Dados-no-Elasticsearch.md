@@ -413,6 +413,7 @@ O Dataset foi instalado nas máquinas, uma vez que, pelo seu tamanho, não seria
 
    ```bash
    mv /tmp/kaggle_sample.csv /opt/elastic/datasets/
+   ```
 
 1. **Criação do template do índice:**
 
