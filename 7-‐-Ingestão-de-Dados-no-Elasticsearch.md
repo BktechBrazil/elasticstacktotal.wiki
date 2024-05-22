@@ -409,7 +409,10 @@ Neste laboratório, vamos explorar o Logstash como uma alternativa de indexaçã
 
 #### Preparação do Ambiente
 
-O Dataset foi instalado nas máquinas, uma vez que, pelo seu tamanho, não seria possível importá-lo de um repositório do GitHub.
+O Dataset foi instalado nas máquinas, uma vez que, pelo seu tamanho, não seria possível importá-lo de um repositório do GitHub. Assim, o primeiro passo será mover ele do diretório temporário para a pasta `datasets`:
+
+   ```bash
+   mv /tmp/kaggle_sample.csv /opt/elastic/datasets/
 
 1. **Criação do template do índice:**
 
