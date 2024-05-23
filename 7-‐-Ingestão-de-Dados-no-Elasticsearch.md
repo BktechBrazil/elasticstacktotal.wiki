@@ -457,13 +457,42 @@ O Dataset foi instalado nas máquinas, uma vez que, pelo seu tamanho, não seria
    }
    ```
 
-2. **Criação do arquivo de configuração:**
+2. **Criação do Centralized Pipeline Management:**
 
-   Crie o arquivo `config/kaggle.conf` no diretório do Logstash com o seguinte conteúdo:
+   Vamos habilitar a gestão centralizada dos pipelines do Logstash através do Kibana. O Elastic oferece essa opção para que não seja necessária a interrupção e restart do Logstash quando se fizer necessária a adição de um novo pipeline no seu fluxo. Para configurarmos isso, é necessário fazer o apontamento do cluster Elastic nas configurações do Logstash.
+
+   Edite o arquivo `config/logstash.yml` no diretório do Logstash com o seguinte conteúdo:
 
    ```bash
-   sudo -u elastic vi config/kaggle.conf
+   xpack.management.enabled: true
+   xpack.management.pipeline.id: ["*"]
+   xpack.management.elasticsearch.username: "elastic"
+   xpack.management.elasticsearch.password: "123456"
+   xpack.management.elasticsearch.hosts: ["https://localhost:9200", "https://localhost:9201", "https://localhost:9202"]
+   xpack.management.elasticsearch.ssl.verification_mode: "none"
    ```
+
+   Aqui, estamos configurando o nosso cluster Elastic para ser o orquestrador dos pipelines criados, e estamos adicionando um `wildcard` no id dos pipelines, de forma que ele aceite qualquer novo nome de pipeline de agora em diante.
+
+3. **Iniciar o Logstash:**
+
+   Navegue até o diretório do Logstash e execute o seguinte comando para iniciar o serviço:
+
+   ```bash
+   sudo -u elastic /opt/elastic/logstash/bin/logstash
+   ```
+
+   Após o seu início, ele irá considerar apenas os pipelines que forem configurados diretamente da interface do Kibana. Uma vez que não temos nenhum pipeline configurado lá, você deve observar nos logs do Logstash algumas mensagens de erro, indicando que até o momento ele não encontrou um pipeline para iniciar:
+   
+   ![image](https://github.com/BktechBrazil/elasticstacktotal/assets/101340293/557d5044-02ab-4a21-9147-f163ed725fa0)
+
+4. **Criação do arquivo de configuração:**
+
+   Agora, a criação dos pipelines será toda feita no Kibana. Acesse o Menu > Stack Management > Logstash Pipelines e crie um novo pipeline:
+
+   ![image](https://github.com/BktechBrazil/elasticstacktotal/assets/101340293/dab53fee-49c8-445d-b4da-4bd53f0df63a)
+
+   No seu ID, coloque o nome referenciador `air_quality_pipeline`. No espaço do pipeline, apague o exemplo que consta e cole o seguinte conteúdo:
 
    ```conf
    input {
@@ -527,39 +556,11 @@ O Dataset foi instalado nas máquinas, uma vez que, pelo seu tamanho, não seria
      - `index`: Padrão de nomeação do índice no Elasticsearch.
      - `user` e `password`: Credenciais para o Elasticsearch.
 
-Para ajustar o Logstash para carregar a configuração específica do arquivo `kaggle.conf`, precisamos editar o arquivo `pipelines.yml`, que gerencia múltiplos pipelines dentro do Logstash. Veja como proceder:
+   Pelo Kibana, também é possível definir configurações do pipeline em questão:
 
-#### Ajuste do Arquivo `pipelines.yml`
+   ![image](https://github.com/BktechBrazil/elasticstacktotal/assets/101340293/07db17e0-6b3c-456d-ba3f-d3298c49e4cb)
 
-1. **Editar o Arquivo `pipelines.yml`:**
-
-   No diretório de instalação do Logstash, edite o arquivo `pipelines.yml`. Especifique o caminho do arquivo de configuração `kaggle.conf`:
-
-   ```bash
-   cd /opt/elastic/logstash
-   sudo -u elastic vi config/pipelines.yml
-   ```
-
-   ```yaml
-   - pipeline.id: kaggle
-     path.config: "/opt/elastic/logstash/config/kaggle.conf"
-   ```
-
-   Aqui, `pipeline.id` é um identificador único para o pipeline, e `path.config` aponta para o arquivo de configuração que acabamos de criar.
-
-#### Iniciando o Logstash
-
-Após configurar o arquivo `pipelines.yml`, podemos iniciar o Logstash para processar os dados conforme definido.
-
-1. **Iniciar o Logstash:**
-
-   Navegue até o diretório do Logstash e execute o seguinte comando para iniciar o processo de ingestão:
-
-   ```bash
-   sudo -u elastic /opt/elastic/logstash/bin/logstash
-   ```
-
-   Esse comando inicia o Logstash e carrega a configuração especificada, iniciando a coleta de dados do arquivo CSV e indexando-os no Elasticsearch.
+   Após todas as configurações apontadas, clique no botão "Create and deploy". Nesse momento, o Logstash vai receber aquele pipeline e, se seu ID corresponder ao padrão definido no parâmetro `xpack.management.pipeline.id` declarado no arquivo `logstash.yml`, o Logstash irá iniciar o pipeline criado.
 
 
 ### 7.6 - Utilizando o Ingest Pipelines
