@@ -1,8 +1,8 @@
-### 10.1 O que é Elastic Security?
+### 10.1. O que é Elastic Security?
 
 O Elastic Security é uma solução abrangente e integrada para proteger sistemas e dados contra ameaças cibernéticas. Utilizando os poderosos recursos do Elastic Stack, o Elastic Security permite a coleta, análise e visualização de dados de segurança, fornecendo uma abordagem holística para a defesa contra ameaças. A solução é projetada para ajudar as equipes de segurança a identificar, investigar e responder a incidentes de forma rápida e eficiente, integrando informações de múltiplas fontes e aplicando inteligência de ameaças.
 
-#### 10.1.1 SIEM (Security Information and Event Management)
+#### 10.1.1. SIEM (Security Information and Event Management)
 
 O SIEM do Elastic Security oferece uma plataforma robusta para coleta e análise de dados de segurança, permitindo a detecção e resposta a ameaças em tempo real.
 
@@ -18,7 +18,7 @@ O SIEM do Elastic Security oferece uma plataforma robusta para coleta e análise
   - Crie dashboards personalizados para monitorar e analisar dados de segurança em tempo real.
   - Use visualizações intuitivas para entender a origem e o impacto dos eventos de segurança, facilitando a tomada de decisões informadas.
 
-#### 10.1.2 Endpoint Security
+#### 10.1.2. Endpoint Security
 
 A segurança de endpoints envolve a proteção de dispositivos contra ameaças e a capacidade de responder a incidentes de forma eficaz.
 
@@ -34,7 +34,7 @@ A segurança de endpoints envolve a proteção de dispositivos contra ameaças e
   - Configure e aplique políticas de segurança para proteger endpoints de forma proativa.
   - As políticas podem ser ajustadas conforme necessário para responder a novas ameaças e vulnerabilidades.
 
-#### 10.1.3 Detecções
+#### 10.1.3. Detecções
 
 A detecção proativa de ameaças é essencial para prevenir incidentes de segurança e minimizar danos.
 
@@ -50,7 +50,7 @@ A detecção proativa de ameaças é essencial para prevenir incidentes de segur
   - Utilize ferramentas de investigação no Kibana para analisar incidentes de segurança detalhadamente.
   - Correlacione dados de diferentes fontes para obter uma visão completa do incidente e identificar a causa raiz.
 
-#### 10.1.4 Threat Intelligence
+#### 10.1.4. Threat Intelligence
 
 A inteligência de ameaças fornece informações críticas para identificar e responder a ameaças cibernéticas de forma eficaz.
 
@@ -66,7 +66,7 @@ A inteligência de ameaças fornece informações críticas para identificar e r
   - Crie dashboards personalizados para monitorar dados de threat intelligence em tempo real.
   - Utilize visualizações para identificar padrões e tendências nas ameaças cibernéticas.
 
-#### 10.1.5 Security Analytics
+#### 10.1.5. Security Analytics
 
 A análise de segurança utiliza dados e algoritmos avançados para detectar e responder a ameaças de forma eficiente.
 
@@ -82,7 +82,7 @@ A análise de segurança utiliza dados e algoritmos avançados para detectar e r
   - Crie visualizações detalhadas dos dados de segurança no Kibana para facilitar a análise e a tomada de decisões.
   - Utilize gráficos e dashboards interativos para monitorar a segurança em tempo real.
 
-#### 10.1.6 Orquestração e Automação (SOAR)
+#### 10.1.6. Orquestração e Automação (SOAR)
 
 A automação de respostas a incidentes melhora a eficiência operacional e reduz o tempo de resposta.
 
@@ -98,7 +98,7 @@ A automação de respostas a incidentes melhora a eficiência operacional e redu
   - Utilize scripts para automatizar tarefas repetitivas e críticas, como a coleta de dados e a aplicação de patches de segurança.
   - A automação ajuda a liberar recursos e a garantir que as respostas sejam consistentes e rápidas.
 
-#### 10.1.7 Compliance
+#### 10.1.7. Compliance
 
 O monitoramento de compliance garante que as organizações estejam em conformidade com regulamentos e políticas de segurança.
 
