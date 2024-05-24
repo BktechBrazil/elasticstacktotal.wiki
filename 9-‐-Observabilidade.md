@@ -101,5 +101,6 @@ O módulo de Cases no Kibana ajuda a organizar e gerenciar incidentes e investig
 ```bash
    cd /opt/find_search/
    pip3 install -r requirements.txt
+   vi core/settings.py
    python3 manage.py runserver 0.0.0.0:8000
    ```
