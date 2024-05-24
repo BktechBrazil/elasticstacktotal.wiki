@@ -75,3 +75,31 @@ O módulo de Cases no Kibana ajuda a organizar e gerenciar incidentes e investig
 
 
 ### 9.2 - Laboratório 1 - Instalando uma aplicação teste
+
+
+#### **Instalando a aplicação**
+```bash
+   cd /opt/elastic/
+   wget https://github.com/BktechBrazil/elasticstacktotal/raw/main/find_search.tar.gz
+   tar zxfv find_search.tar.gz
+   ```
+
+#### **Entrando na aplicação**
+```bash
+   cd app/cd find_search/
+   ```
+
+#### **Instalando e acessando um ambiente virtualizado de python**
+```bash
+   apt install python3.8-venv
+   cd /opt/app/
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+
+#### **Iniciando a aplicação no ambiente virtualizado**
+```bash
+   cd /opt/app/find_search/
+   pip3 install -r requirements.txt
+   python3 manage.py runserver 0.0.0.0:8080
+   ```
