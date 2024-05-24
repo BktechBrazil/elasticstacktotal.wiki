@@ -76,6 +76,7 @@ O módulo de Cases no Kibana ajuda a organizar e gerenciar incidentes e investig
 
 ### 9.2 - Laboratório 1 - Instalando uma aplicação teste
 
+Neste laboratório entenderemos como que podemos configurar o Elastic APM para começar a coletar informações de uma aplicação desejada. Neste caso, estaremos utilizando como exemplo uma aplicação desenvolvida em Python Django, mas existem diversas outras linguagens que o Elastic APM já suporta para a auto instrumentação da sua aplicação.
 
 #### **Instalando a aplicação**
 ```bash
