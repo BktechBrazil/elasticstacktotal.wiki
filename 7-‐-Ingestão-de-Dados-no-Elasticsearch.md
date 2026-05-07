@@ -56,152 +56,37 @@ Logstash é uma ferramenta de processamento de dados com três estágios — inp
  
 ---
  
-## 7.2 - Laboratório 1: instalando e configurando Filebeat e Metricbeat
+## 7.2 - Beats: visão geral e evolução para o Elastic Agent
  
-Neste laboratório vamos instalar o Filebeat e o Metricbeat, configurar o Keystore para armazenar credenciais de forma segura, habilitar módulos e iniciar a coleta de dados do sistema.
+Os Beats são agentes leves instalados diretamente nos servidores para coletar dados e enviá-los ao Elasticsearch ou ao Logstash. Cada Beat é especializado em um tipo de dado:
  
-### Instalação dos Beats
+| Beat | Para que serve |
+|------|----------------|
+| **Filebeat** | Coleta logs de arquivos e serviços |
+| **Metricbeat** | Coleta métricas de sistema (CPU, memória, disco) e serviços como Nginx e MySQL |
+| **Packetbeat** | Monitora o tráfego de rede |
+| **Auditbeat** | Coleta eventos de auditoria do sistema operacional |
+| **Winlogbeat** | Coleta logs de eventos do Windows (Event Log) |
+| **Heartbeat** | Verifica se serviços estão disponíveis (monitoramento de uptime) |
  
-```bash
-cd /opt/elastic/
+Cada Beat tem seu próprio arquivo de configuração YAML, seus próprios módulos e precisa ser instalado, configurado e gerenciado individualmente em cada servidor.
  
-# Filebeat
-curl -L -O https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-9.4.0-amd64.deb
-sudo dpkg -i filebeat-9.4.0-amd64.deb
+### Por que o Elastic Agent substitui os Beats
  
-# Metricbeat
-curl -L -O https://artifacts.elastic.co/downloads/beats/metricbeat/metricbeat-9.4.0-amd64.deb
-sudo dpkg -i metricbeat-9.4.0-amd64.deb
-```
+O **Elastic Agent** foi criado para resolver os problemas operacionais dos Beats individuais:
  
-### Configurando o Keystore
+- **Uma instalação, múltiplos propósitos**: em vez de instalar Filebeat, Metricbeat e Auditbeat separadamente em cada servidor, o Elastic Agent substitui todos com uma única instalação
+- **Gestão centralizada via Fleet**: todas as configurações, políticas e atualizações são feitas no Kibana e propagadas automaticamente para todos os agents — sem precisar acessar cada servidor individualmente
+- **Integrations**: o Elastic Agent usa o sistema de Integrations do Kibana, que oferece centenas de integrações prontas (Nginx, MySQL, Windows, AWS, Azure, etc.) com configuração via interface gráfica
+- **Atualizações remotas**: é possível atualizar todos os agents de um ambiente inteiro diretamente pelo Kibana
  
-O Keystore permite armazenar valores sensíveis — como senhas — de forma segura, referenciando-os nas configurações com a sintaxe `${NOME_DA_VARIAVEL}` em vez de expô-los em texto plano.
+> **Em novas implementações com Elasticsearch 9.x, use sempre o Elastic Agent.** Os Beats individuais continuam disponíveis e suportados, mas o foco de desenvolvimento e de novas funcionalidades da Elastic está no Elastic Agent. Na prática, o Filebeat e o Metricbeat que você veria sendo configurados manualmente no passado são hoje substituídos pelas integrações do Elastic Agent gerenciadas pelo Fleet.
  
-**Filebeat:**
- 
-```bash
-sudo filebeat keystore create
-sudo filebeat keystore add ES_PASSWORD
-```
- 
-No prompt, insira a senha do usuário `elastic`. Para verificar:
- 
-```bash
-ls /var/lib/filebeat/
-```
- 
-**Metricbeat:**
- 
-```bash
-sudo metricbeat keystore create
-sudo metricbeat keystore add ES_PASSWORD
-```
- 
-```bash
-ls /var/lib/metricbeat/
-```
- 
-### Configurando o Filebeat
- 
-**Habilitar o módulo system:**
- 
-```bash
-sudo filebeat modules enable system
-```
- 
-**Configurar o módulo** em `/etc/filebeat/modules.d/system.yml`:
- 
-```yaml
-- module: system
-  syslog:
-    enabled: true
-  auth:
-    enabled: true
-```
- 
-**Atualizar `/etc/filebeat/filebeat.yml`:**
- 
-```yaml
-setup.kibana:
-  host: "https://localhost:5601"
-  ssl.verification_mode: "none"
- 
-output.elasticsearch:
-  hosts: ["localhost:9200", "localhost:9201", "localhost:9202"]
-  preset: balanced
-  protocol: "https"
-  username: "elastic"
-  password: "${ES_PASSWORD}"
-  ssl.verification_mode: "none"
-```
- 
-### Configurando o Metricbeat
- 
-**Habilitar o módulo system:**
- 
-```bash
-sudo metricbeat modules enable system
-```
- 
-**Atualizar `/etc/metricbeat/metricbeat.yml`:**
- 
-```yaml
-setup.kibana:
-  host: "https://localhost:5601"
-  ssl.verification_mode: "none"
- 
-output.elasticsearch:
-  hosts: ["localhost:9200", "localhost:9201", "localhost:9202"]
-  preset: balanced
-  protocol: "https"
-  username: "elastic"
-  password: "${ES_PASSWORD}"
-  ssl.verification_mode: "none"
-```
- 
-### Testando e iniciando os serviços
- 
-**Filebeat:**
- 
-```bash
-sudo filebeat test config
-sudo filebeat test output
-sudo filebeat setup
-sudo systemctl start filebeat
-sudo systemctl enable filebeat
-```
- 
-**Metricbeat:**
- 
-```bash
-sudo metricbeat test config
-sudo metricbeat test modules
-sudo metricbeat test output
-sudo metricbeat setup
-sudo systemctl start metricbeat
-sudo systemctl enable metricbeat
-```
- 
-O comando `setup` carrega os dashboards do Kibana, os index templates e os ingest pipelines padrão de cada módulo. Execute-o uma vez antes de iniciar o serviço.
- 
-Verifique se os dados estão chegando:
- 
-```json
-GET /_cat/indices/filebeat-*?v&s=index
-GET /_cat/indices/metricbeat-*?v&s=index
-```
- 
-**Ao final do laboratório, pare os serviços para evitar conflitos com os próximos labs:**
- 
-```bash
-sudo systemctl stop filebeat
-sudo systemctl stop metricbeat
-```
+O laboratório prático desta seção cobre a instalação e configuração do Elastic Agent com Fleet Server — a abordagem atual e recomendada.
  
 ---
  
-## 7.3 - Laboratório 2: instalando e configurando o Elastic Agent e Fleet Server
+## 7.3 - Laboratório 1: instalando e configurando o Elastic Agent e Fleet Server
  
 Neste laboratório vamos configurar o Fleet Server e instalar o Elastic Agent para gerenciamento centralizado de coleta de dados via Kibana.
  
@@ -259,7 +144,7 @@ Em **Fleet → Agents**, o agente aparecerá com a policy `Fleet Server` aplicad
  
 ---
  
-## 7.4 - Laboratório 3: Logstash — indexando banco de dados com JDBC
+## 7.4 - Laboratório 2: Logstash — indexando banco de dados com JDBC
  
 Neste laboratório vamos instalar o Logstash, configurar um pipeline que lê dados de um banco SQLite via JDBC e os indexa no Elasticsearch de forma incremental.
  
@@ -392,7 +277,7 @@ GET /_cat/indices/chinook-*?v&s=index
  
 ---
  
-## 7.5 - Laboratório 4: Logstash — indexando arquivo CSV com pipeline centralizado
+## 7.5 - Laboratório 3: Logstash — indexando arquivo CSV com pipeline centralizado
  
 Neste laboratório vamos usar o **Centralized Pipeline Management** do Logstash — um recurso que permite criar e gerenciar pipelines diretamente pelo Kibana, sem precisar reiniciar o Logstash para aplicar mudanças.
  
@@ -598,7 +483,7 @@ POST /_ingest/pipeline/nome_do_pipeline/_simulate
  
 ---
  
-## 7.7 - Laboratório 5: criando um Ingest Pipeline
+## 7.7 - Laboratório 4: criando um Ingest Pipeline
  
 Neste laboratório vamos criar um pipeline que combina três processors diferentes: `set` para definir um valor fixo, `dissect` para extrair campos de uma string e `html_strip` para limpar tags HTML.
  
@@ -701,7 +586,7 @@ POST /fornecedor_teste/_doc/1
  
 ---
  
-## 7.8 - Laboratório 6: usando um Ingest Pipeline para atualizar documentos existentes
+## 7.8 - Laboratório 5: usando um Ingest Pipeline para atualizar documentos existentes
  
 Neste laboratório vamos usar um pipeline combinado com `_update_by_query` para enriquecer documentos que já estão indexados — adicionando um novo campo calculado a partir de campos existentes.
  
@@ -784,3 +669,4 @@ GET /informacoes_pessoas/_search
 ```
  
 Confirme que todos os documentos agora possuem o campo `numero_completo` com o DDD e o número concatenados.
+ 
