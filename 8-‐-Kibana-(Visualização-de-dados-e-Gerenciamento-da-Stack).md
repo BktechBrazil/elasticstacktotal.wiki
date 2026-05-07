@@ -2,7 +2,7 @@
  
 O Kibana é a interface gráfica do Elastic Stack. É através dele que você explora os dados armazenados no Elasticsearch, cria visualizações, monta dashboards, gerencia a stack e acompanha o estado do cluster — tudo pelo navegador, sem precisar escrever código.
  
-Na versão 9.x, o Kibana evoluiu além de uma ferramenta de visualização: ele se tornou o ponto central de operação de toda a stack, reunindo observabilidade, segurança, gestão de índices, criação de pipelines, execução de queries ES|QL e até automações com inteligência artificial em uma única interface.
+Na versão 9.x, o Kibana evoluiu além de uma ferramenta de visualização: ele se tornou o ponto central de operação de toda a stack, reunindo observabilidade, segurança, gestão de índices, criação de pipelines e automações com inteligência artificial em uma única interface.
  
 ### Estrutura do menu
  
@@ -40,10 +40,6 @@ status: 200 and url: "/api/*"
  
 **Salvar e compartilhar**: buscas podem ser salvas com um nome e reutilizadas em dashboards ou compartilhadas com outros usuários.
  
-### ES|QL no Discover
- 
-A partir do Kibana 9.x, o Discover oferece o modo **ES|QL** como alternativa ao KQL. Basta clicar em "Try ES|QL" para alternar para o editor de queries em pipeline. O resultado é exibido em uma tabela editável, e é possível gerar visualizações diretamente a partir da query.
- 
 ### Lab — explorando dados com o Discover
  
 1. Acesse **Menu → Discover**
@@ -69,7 +65,6 @@ Um dashboard é composto por **painéis** — cada painel contém uma visualiza�
 ### Tipos de painéis disponíveis
  
 - **Lens**: editor visual de gráficos — a forma recomendada de criar visualizações no Kibana 9.x. Suporta barras, linhas, área, pizza, treemap, métrica, gauge, e outros tipos.
-- **ES|QL**: painel com uma query ES|QL diretamente — o resultado é exibido como tabela ou como gráfico.
 - **Mapa**: visualização geoespacial integrada ao Maps.
 - **Markdown**: painel de texto livre com formatação — útil para adicionar títulos, instruções ou links no dashboard.
 - **Saved search**: exibe o resultado de uma busca salva do Discover.
@@ -207,14 +202,6 @@ PUT /novo-indice
 - `Ctrl + Enter`: executa a query atual
 - `Ctrl + /`: comenta/descomenta a linha
 - Clique na seta verde ao lado da query para executar
- 
-### Search Profiler
- 
-Analisa o desempenho de uma query — mostra quanto tempo cada fase da execução levou, quais shards foram consultados e onde está o gargalo. Útil para otimizar queries lentas.
- 
-### Grok Debugger
- 
-Testa expressões Grok — as expressões de parsing de texto usadas em Logstash e Ingest Pipelines. Você cola um texto de amostra e a expressão Grok, e o debugger mostra quais campos foram extraídos.
  
 ### Acesso
  
