@@ -424,3 +424,20 @@ POST /_ilm/stop
 ```json
 POST /_ilm/start
 ```
+ 
+---
+ 
+## 5.5 - Curator: alternativa open source ao ILM
+ 
+O **Curator** é uma ferramenta open source mantida pela Elastic para gerenciar o ciclo de vida de índices via linha de comando. Antes do ILM existir (versão 6.6), o Curator era a principal forma de automatizar tarefas como deleção de índices antigos, force merge e snapshot.
+ 
+Hoje, com o ILM disponível nativamente e gratuito desde a versão 7.x, o Curator perdeu relevância em novas implementações. No entanto, ainda aparece em ambientes legados que migraram de versões antigas do Elasticsearch sem rever a gestão de índices.
+ 
+**Quando você ainda pode encontrar o Curator:**
+- Clusters que foram instalados antes do ILM existir e nunca foram migrados
+- Ambientes com restrições que impedem o uso de features X-Pack (muito raros hoje)
+- Scripts de automação externos que gerenciam índices de forma imperativa
+ 
+**Para novas implementações, use o ILM.** Ele é mais integrado, mais simples de configurar e não requer ferramentas externas.
+ 
+> **Referência**: [github.com/elastic/curator](https://github.com/elastic/curator)
