@@ -65,6 +65,88 @@ PUT /clientes
  
 Nesse exemplo, `nome` é indexado como `text` (para buscas por texto) e `nome.raw` como `keyword` (para ordenação e agregações exatas).
  
+### Meta Fields
+ 
+Todo documento no Elasticsearch possui, além dos campos definidos pelo usuário, um conjunto de campos especiais chamados **meta fields**. Eles são gerados e mantidos pelo próprio Elasticsearch e fornecem informações sobre o documento em si.
+ 
+Os meta fields mais relevantes no dia a dia:
+ 
+| Meta field | O que contém |
+|------------|-------------|
+| `_id` | Identificador único do documento dentro do índice. Pode ser definido na indexação ou gerado automaticamente pelo Elasticsearch. |
+| `_index` | Nome do índice ao qual o documento pertence. |
+| `_source` | O conteúdo JSON original do documento, exatamente como foi indexado. É o que aparece nos resultados de busca. Pode ser desabilitado para economizar espaço, mas aí o documento não pode ser recuperado na íntegra. |
+| `_routing` | Controla em qual shard o documento é armazenado. Por padrão, é calculado com base no `_id`. Pode ser customizado para garantir que documentos relacionados fiquem no mesmo shard. |
+| `_meta` | Campo livre para armazenar metadados sobre o mapping — como versão, descrição ou informações de governança. Não é usado pelo Elasticsearch na busca. |
+| `_seq_no` | Número de sequência do documento — incrementado a cada operação de escrita. Usado para controle de concorrência otimista. |
+| `_primary_term` | Junto com `_seq_no`, identifica unicamente uma versão do documento. Útil para operações condicionais de update e delete. |
+ 
+**Exemplo: recuperar um documento e observar seus meta fields:**
+ 
+```json
+GET /clientes/_doc/1
+```
+ 
+A resposta inclui `_id`, `_index`, `_seq_no`, `_primary_term` e o `_source` com os dados do documento.
+ 
+**Exemplo: desabilitar o `_source`** (use com cautela — o documento não poderá ser recuperado na íntegra):
+ 
+```json
+PUT /metricas
+{
+  "mappings": {
+    "_source": {
+      "enabled": false
+    }
+  }
+}
+```
+ 
+### Parâmetros de mapeamento
+ 
+Além do `type`, cada campo pode receber parâmetros adicionais que controlam como ele é indexado e armazenado:
+ 
+| Parâmetro | Aplica a | O que faz |
+|-----------|----------|-----------|
+| `index` | Todos | Se `false`, o campo é armazenado no `_source` mas **não é indexado** — não pode ser usado em buscas ou filtros. Útil para campos grandes que só precisam ser recuperados, não filtrados. |
+| `store` | Todos | Se `true`, o campo é armazenado separadamente do `_source`. Raramente necessário — o `_source` já permite recuperar qualquer campo. |
+| `doc_values` | `keyword`, numéricos, datas | Estrutura de dados em disco usada para ordenação e agregações. Habilitado por padrão nesses tipos. Desabilitar economiza disco mas remove a capacidade de ordenar e agregar pelo campo. |
+| `norms` | `text` | Informações de comprimento do campo usadas no cálculo de score. Desabilitar (`"norms": false`) economiza memória em campos que são usados apenas como filtros, não para busca por relevância. |
+| `copy_to` | Todos | Copia o valor do campo para outro campo virtual, permitindo fazer buscas em múltiplos campos como se fossem um só. |
+| `fields` | Todos | Define sub-campos com tipos ou analyzers diferentes — o multi-field descrito acima. |
+| `null_value` | `keyword`, numéricos | Define um valor substituto para indexar quando o campo for `null`. Sem isso, campos nulos não são indexados e não aparecem em filtros. |
+| `eager_global_ordinals` | `keyword` | Pré-carrega os ordinals globais na memória ao reabrir o índice. Melhora o desempenho de agregações `terms` em campos de alta cardinalidade que são consultados com muita frequência. |
+ 
+**Exemplo combinando parâmetros:**
+ 
+```json
+PUT /pedidos
+{
+  "mappings": {
+    "properties": {
+      "descricao": {
+        "type": "text",
+        "norms": false,
+        "copy_to": "busca_geral"
+      },
+      "status": {
+        "type": "keyword",
+        "null_value": "desconhecido"
+      },
+      "valor_bruto": {
+        "type": "double",
+        "index": false
+      },
+      "busca_geral": {
+        "type": "text"
+      }
+    }
+  }
+}
+```
+ 
+Nesse exemplo: `descricao` não usa norms (economiza memória); `status` indexa o valor `"desconhecido"` quando o campo vier nulo; `valor_bruto` é armazenado mas não indexado (só para recuperação); e o campo virtual `busca_geral` recebe cópias de outros campos para buscas combinadas.
+ 
 ### Mapeamento dinâmico (Dynamic Mapping)
  
 Quando nenhum mapping é definido, o Elasticsearch infere os tipos automaticamente ao indexar o primeiro documento:
