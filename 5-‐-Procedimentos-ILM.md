@@ -333,10 +333,32 @@ PUT /_cluster/settings
 }
 ```
  
+Por padrão, o Elasticsearch bloqueia deleções usando wildcard (`*`) para evitar remoção acidental de dados. Antes de deletar os índices do lab, é necessário desabilitar essa proteção temporariamente:
+ 
+```json
+PUT /_cluster/settings
+{
+  "persistent": {
+    "action.destructive_requires_name": false
+  }
+}
+```
+ 
 Remover os índices do lab:
  
 ```json
 DELETE /vendas-*
+```
+ 
+Após a limpeza, restaure a proteção:
+ 
+```json
+PUT /_cluster/settings
+{
+  "persistent": {
+    "action.destructive_requires_name": null
+  }
+}
 ```
  
 Remover o template:
