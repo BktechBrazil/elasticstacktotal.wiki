@@ -1,66 +1,65 @@
 ## 1.1 - História, evolução e futuro
  
-O Elastic Stack, anteriormente conhecido como ELK Stack, é uma coleção de produtos da Elastic que, juntos, formam uma solução para busca, análise e visualização de dados em escala. Ao longo dos anos, a stack cresceu significativamente — tanto em produtos quanto em casos de uso — e segue em evolução contínua, com foco crescente em inteligência artificial, busca vetorial e semântica, e integração com modelos de linguagem.
+O Elastic Stack, anteriormente conhecido como ELK Stack, é um conjunto de ferramentas criado pela empresa Elastic que, usadas em conjunto, formam uma plataforma completa para buscar, analisar e visualizar grandes volumes de dados. Ao longo dos anos, a stack foi crescendo em produtos e casos de uso, e segue em constante evolução — com foco cada vez maior em inteligência artificial e busca semântica.
  
-### A história por trás do Elasticsearch: de um projeto pessoal à referência global em indexação
+### A história por trás do Elasticsearch: de um projeto pessoal à referência global em busca de dados
  
-O Elasticsearch teve um início improvável. Sua história está diretamente ligada à trajetória de Shay Banon, desenvolvedor e fundador da Elastic.
+O Elasticsearch teve um início bem diferente do que se imagina. Sua história começa com Shay Banon, um desenvolvedor que queria ajudar a esposa a encontrar receitas culinárias.
  
 **O início**
  
-Por volta de 2004, Shay Banon estava em Londres acompanhando sua esposa, que estudava culinária. Para facilitar a busca nas receitas que ela colecionava, ele construiu um sistema usando o Apache Lucene. O resultado foi o **Compass**, um motor de busca baseado em Lucene que funcionava, mas tinha limitações sérias de escalabilidade e distribuição.
+Por volta de 2004, Shay Banon estava em Londres acompanhando sua esposa, que estudava culinária. Para facilitar a busca nas receitas que ela colecionava, ele construiu um sistema usando o **Apache Lucene** — uma biblioteca de busca em texto escrita em Java, já consolidada na época. O resultado foi o **Compass**, uma ferramenta de busca que funcionava bem, mas tinha dificuldades para crescer: era difícil distribuir os dados entre múltiplos servidores e lidar com grandes volumes.
  
-Anos depois, Banon reescreveu o projeto do zero. Em fevereiro de **2010**, lançou publicamente o **Elasticsearch** — distribuído, com API REST, formato JSON e pensado para escalar horizontalmente desde o início. Em duas semanas, o projeto estava sendo usado em mais de 100 países.
+Anos depois, Banon reescreveu o projeto do zero. Em fevereiro de **2010**, lançou publicamente o **Elasticsearch** — distribuído, com API REST e dados no formato JSON. Em duas semanas, o projeto estava sendo usado em mais de 100 países.
  
 **O nascimento da empresa**
  
-Em **2012**, o Elasticsearch já tinha uma comunidade ativa e uso em produção em diversas empresas. Em **2014**, Shay Banon, junto com Uri Boness, Steven Schuurman e Simon Willnauer, fundou oficialmente a **Elastic NV**. Nesse mesmo ano, o Logstash e o Kibana passaram a integrar o portfólio oficial da empresa, consolidando o que ficou conhecido como **ELK Stack**.
+Em **2012**, o Elasticsearch já tinha uma comunidade ativa e era usado em produção em muitas empresas. Em **2014**, Shay Banon, junto com mais três sócios, fundou oficialmente a **Elastic NV**. Nesse mesmo ano, o Logstash e o Kibana — ferramentas criadas de forma independente por outros desenvolvedores — passaram a integrar o portfólio oficial, formando o que ficou conhecido como **ELK Stack** (Elasticsearch, Logstash, Kibana).
  
-Em **2018**, a Elastic abriu capital na NYSE, levantando cerca de 252 milhões de dólares em seu IPO.
+Em **2018**, a Elastic abriu capital na bolsa de valores americana (NYSE), levantando cerca de 252 milhões de dólares.
  
-**Fatores de adoção**
+**Por que o Elasticsearch cresceu tão rápido?**
  
-Alguns fatores explicam a rápida adoção do Elasticsearch:
+Alguns fatores explicam a adoção rápida:
  
-- **API REST + JSON**: eliminou a curva de aprendizado de SDKs proprietários. Qualquer linguagem consegue interagir com o cluster via HTTP.
-- **Distribuição nativa**: sharding e replicação são parte do design central, não um recurso adicionado depois.
-- **Schema flexível**: índices aceitam documentos JSON sem um esquema rígido pré-definido, o que acelera o desenvolvimento.
-- **Comunidade ativa**: o modelo open source trouxe contribuições externas e gerou um ecossistema amplo de plugins, integrações e documentação.
+- **API REST**: qualquer linguagem de programação consegue se comunicar com o Elasticsearch usando requisições HTTP comuns. Não é necessário aprender um SDK proprietário.
+- **Dados no formato JSON**: formato amplamente conhecido por desenvolvedores, sem necessidade de definir uma estrutura rígida antes de começar.
+- **Distribuição nativa**: o Elasticsearch foi pensado desde o início para funcionar em múltiplos servidores ao mesmo tempo, dividindo os dados e as consultas entre eles.
+- **Comunidade ativa**: por ser um projeto de código aberto, muitos desenvolvedores contribuíram com melhorias, plugins e integrações.
  
-**Principais aplicações**
+**Onde o Elasticsearch é usado**
  
-O Elasticsearch é utilizado em cenários bastante distintos:
+O Elasticsearch aparece em cenários muito diferentes:
  
-- **Tecnologia da Informação**: monitoramento de infraestrutura, centralização de logs, análise de segurança (SIEM)
-- **Finanças**: detecção de fraudes, análise de risco, compliance
-- **Varejo e e-commerce**: busca de produtos, personalização de experiências, análise de comportamento
-- **Saúde**: análise de dados clínicos, pesquisa médica, monitoramento de pacientes
-- **Inteligência Artificial**: armazenamento e busca de embeddings vetoriais para aplicações RAG (Retrieval-Augmented Generation)
+- **TI e operações**: centralização de logs de servidores, monitoramento de infraestrutura, análise de segurança (SIEM)
+- **Finanças**: detecção de fraudes, análise de risco, auditoria
+- **Varejo e e-commerce**: busca de produtos em lojas virtuais, personalização de experiências
+- **Saúde**: análise de dados clínicos, pesquisa médica
+- **Inteligência artificial**: armazenamento e busca de dados gerados por modelos de linguagem (como em aplicações que usam ChatGPT ou similares)
  
 **Linha do tempo de versões**
  
-| Versão | Ano  | Principais mudanças |
-|--------|------|---------------------|
-| 1.x    | 2014 | Primeira versão estável com suporte a clustering e API consolidada |
-| 2.x    | 2015 | Melhorias de desempenho, estabilidade e comportamento de shards |
-| 5.x    | 2016 | Unificação de versões da stack (ES, Kibana, Logstash e Beats passam a ter o mesmo número de versão) |
-| 6.x    | 2017 | Remoção de múltiplos tipos por índice, melhorias de performance e segurança |
-| 7.x    | 2019 | Remoção dos mapping types, segurança básica gratuita, novo algoritmo de eleição de master (sem Zen Discovery) |
-| 8.x    | 2022 | Segurança habilitada por padrão, autoconfiguration de TLS, busca vetorial nativa (k-NN) |
-| 9.0    | 2025 | Migração para Lucene 10, ES\|QL GA, busca vetorial com BBQ (Better Binary Quantization), EDOT GA, Entitlements substituem Java SecurityManager |
-| 9.4    | 2025 | Versão atual. Workflows GA, Agent Builder, suporte nativo a Prometheus/PromQL, ES\|QL Views |
+| Versão | Ano  | O que trouxe de mais relevante |
+|--------|------|-------------------------------|
+| 1.x    | 2014 | Primeira versão estável com suporte a cluster e API consolidada |
+| 2.x    | 2015 | Melhorias de performance e estabilidade |
+| 5.x    | 2016 | Elasticsearch, Kibana, Logstash e Beats passam a ter o mesmo número de versão |
+| 6.x    | 2017 | Simplificação do modelo de dados e melhorias de segurança |
+| 7.x    | 2019 | Segurança básica disponível gratuitamente, melhorias no algoritmo interno de eleição do nó líder do cluster |
+| 8.x    | 2022 | Segurança ativada por padrão em toda instalação nova, suporte nativo a busca vetorial |
+| 9.0    | 2025 | Nova base de busca (Lucene 10), ES\|QL como linguagem de consulta oficial, recursos de IA mais avançados |
+| 9.4    | 2026 | Versão atual. Melhorias em automação, suporte a Prometheus e novidades em ES\|QL |
  
 > **Referência oficial**: [elastic.co/docs/release-notes](https://www.elastic.co/docs/release-notes)
  
-**Notas importantes sobre o Elasticsearch 9.x**
+**O que mudou do 8.x para o 9.x**
  
-O salto da versão 8.x para a 9.x traz algumas mudanças que impactam diretamente operações e integrações:
+Para quem já conhecia versões anteriores, os pontos mais importantes da versão 9.x são:
  
-- **Lucene 10**: o ES 9.0 migrou para o Lucene 10, que traz melhorias de performance em indexação paralela e otimizações para hardware moderno. Alguns comportamentos de analyzers mudaram (ex: o stemmer `german2` foi depreciado e unificado com `german`).
-- **Entitlements**: o Java SecurityManager, depreciado desde o Java 17, foi removido definitivamente. O Elasticsearch 9.x usa seu próprio mecanismo de controle chamado Entitlements.
-- **ES|QL**: a linguagem de consulta pipelines do Elasticsearch, introduzida no 8.x como preview, chegou ao status GA no 9.0 com suporte a JOIN, Views e integração com KQL.
-- **Behavioral Analytics**: depreciado no 9.0 e será removido em versão futura.
-- **Ciphers TLS**: suporte a ciphers `TLS_RSA_*` foi removido para deploys rodando em JDK 24. Clientes que usavam esses ciphers precisam atualizar a configuração de TLS.
+- **Segurança já vinha ativada por padrão desde o 8.0**, e isso continua no 9.x. Em instalações novas, o cluster já sobe com autenticação e comunicação criptografada configuradas automaticamente.
+- **ES|QL**: nova linguagem de consulta do Elasticsearch, mais simples e intuitiva do que a Query DSL tradicional. Abordada na Seção 3.
+- **Busca semântica**: capacidade de encontrar documentos por significado, não apenas por palavras exatas. Útil em aplicações de inteligência artificial.
+- **Behavioral Analytics** foi descontinuado no 9.0 e será removido em versão futura.
  
 ---
  
@@ -68,26 +67,26 @@ O salto da versão 8.x para a 9.x traz algumas mudanças que impactam diretament
  
 #### Elasticsearch
  
-Criado por **Shay Banon** em 2010. Antes do Elasticsearch, Banon havia desenvolvido o Compass — um motor de busca baseado em Lucene — mas as limitações de escalabilidade do projeto o levaram a construir algo novo do zero, distribuído e acessível via API REST.
+Criado por **Shay Banon** em 2010. Como descrito acima, surgiu da necessidade de construir uma ferramenta de busca melhor do que as existentes na época.
  
 #### Logstash
  
-Criado por **Jordan Sissel** em 2009 como projeto pessoal para facilitar o gerenciamento de logs. O Logstash surgiu de forma independente do Elasticsearch, mas a combinação dos dois logo se mostrou poderosa — e a integração com o Kibana completou o que viria a ser chamado de ELK Stack.
+Criado por **Jordan Sissel** em 2009 como projeto pessoal para facilitar o trabalho com arquivos de log. O Logstash coleta dados de diversas fontes, transforma e envia para o Elasticsearch. Surgiu de forma independente, mas a combinação com o Elasticsearch e o Kibana formou a base do que seria chamado de ELK Stack.
  
 #### Kibana
  
-Criado por **Rashid Khan** em 2013. O objetivo inicial era simples: oferecer uma interface gráfica para visualizar os dados indexados pelo Elasticsearch. O projeto evoluiu rapidamente e se tornou uma plataforma completa de análise e gestão da stack.
+Criado por **Rashid Khan** em 2013. O objetivo inicial era simples: oferecer uma interface visual para explorar os dados armazenados no Elasticsearch. O projeto evoluiu e se tornou a principal interface de gerenciamento e análise de toda a stack.
  
 ---
  
 ### Fundadores da Elastic NV
  
-A Elastic NV foi fundada oficialmente em 2014 por quatro pessoas:
+A Elastic NV foi fundada em 2014 por quatro pessoas:
  
-- **Shay Banon** — criador do Elasticsearch, assumiu o papel de CTO da empresa.
+- **Shay Banon** — criador do Elasticsearch, atuou como CTO da empresa.
 - **Steven Schuurman** — primeiro CEO da Elastic, responsável pela estratégia de negócios e crescimento inicial.
-- **Uri Boness** — contribuiu para o desenvolvimento técnico inicial e para a formação da empresa.
-- **Simon Willnauer** — um dos principais contribuidores do Apache Lucene, trouxe expertise técnica profunda para o núcleo do Elasticsearch.
+- **Uri Boness** — contribuiu para o desenvolvimento técnico e formação da empresa.
+- **Simon Willnauer** — especialista em tecnologia de busca, um dos principais contribuidores do Apache Lucene, trouxe profundidade técnica ao projeto.
  
 ---
  
@@ -95,89 +94,86 @@ A Elastic NV foi fundada oficialmente em 2014 por quatro pessoas:
  
 ### Elasticsearch
  
-Elasticsearch é o núcleo da stack: um mecanismo de busca e análise distribuído, baseado no Apache Lucene 10 (a partir da versão 9.x). Armazena dados no formato JSON, indexa documentos automaticamente e oferece uma API REST para operações de busca, inserção, atualização e deleção. A partir da versão 9.x, o Elasticsearch também funciona como banco de dados vetorial nativo, suportando busca semântica e k-NN diretamente, sem necessidade de ferramentas externas.
+Elasticsearch é o núcleo da stack: um mecanismo de busca e análise distribuído. Ele armazena dados no formato JSON, indexa os documentos automaticamente e oferece uma API REST para buscar, inserir, atualizar e deletar dados. Por ser distribuído, os dados são divididos entre múltiplos servidores, o que permite crescer a capacidade simplesmente adicionando mais máquinas ao cluster.
+ 
+A partir da versão 9.x, o Elasticsearch também funciona como banco de dados vetorial, suportando busca semântica nativamente — sem necessidade de ferramentas externas.
  
 ### Kibana
  
-Kibana é a interface gráfica do Elastic Stack. Permite explorar dados armazenados no Elasticsearch, criar visualizações, dashboards e relatórios, além de servir como ponto central de gerenciamento da stack — incluindo configuração de segurança, ILM, index templates, monitoramento do cluster e, na versão 9.x, execução de queries ES|QL interativas e acesso ao Agent Builder.
+Kibana é a interface gráfica do Elastic Stack. Através do navegador, é possível explorar dados, criar gráficos, montar dashboards e gerenciar toda a stack — incluindo configurações de segurança, políticas de retenção de dados e monitoramento do cluster.
  
 ### Beats
  
-Beats são agentes leves instalados diretamente nos servidores e endpoints para coleta de dados. Cada Beat é especializado em um tipo de dado: logs, métricas, tráfego de rede, eventos de auditoria, disponibilidade de serviços. Os dados coletados podem ser enviados diretamente ao Elasticsearch ou roteados pelo Logstash para processamento adicional.
+Beats são programas leves instalados diretamente nos servidores para coletar dados e enviá-los ao Elasticsearch. Cada tipo de Beat é focado em um tipo de dado específico:
  
-Os principais tipos de Beat são:
+| Beat        | Para que serve |
+|-------------|----------------|
+| Filebeat    | Coleta logs de arquivos e serviços |
+| Metricbeat  | Coleta métricas de sistema (CPU, memória, disco) e serviços como Nginx e MySQL |
+| Packetbeat  | Monitora o tráfego de rede |
+| Auditbeat   | Coleta eventos de auditoria do sistema operacional |
+| Winlogbeat  | Coleta logs de eventos do Windows |
+| Heartbeat   | Verifica se serviços estão disponíveis (monitoramento de uptime) |
  
-| Beat        | Finalidade |
-|-------------|------------|
-| Filebeat    | Coleta de logs de arquivos e serviços |
-| Metricbeat  | Métricas de sistema e serviços (CPU, memória, disco, Nginx, MySQL etc.) |
-| Packetbeat  | Análise de tráfego de rede |
-| Auditbeat   | Eventos de auditoria do sistema operacional |
-| Winlogbeat  | Logs de eventos do Windows (Event Log) |
-| Heartbeat   | Monitoramento de disponibilidade (uptime) de serviços |
- 
-> **Nota 9.x**: o Elastic Agent, introduzido como alternativa centralizada aos Beats individuais, é o caminho recomendado em novas implementações. Ele gerencia múltiplas integrações a partir de uma única instalação, controlado via Fleet Server no Kibana. Os Beats continuam suportados, mas o foco de desenvolvimento da Elastic está no Elastic Agent.
+> **Nota**: o **Elastic Agent** é a alternativa mais moderna aos Beats individuais. Com uma única instalação, ele substitui vários Beats e é gerenciado centralmente pelo Kibana. Em novas implementações com Elasticsearch 9.x, o Elastic Agent é a opção recomendada.
  
 ### Logstash
  
-Logstash é um pipeline de processamento de dados com três estágios: **input** (coleta de dados de diversas fontes), **filter** (transformação, enriquecimento e parsing) e **output** (envio para o destino, tipicamente o Elasticsearch). É mais pesado que os Beats, mas oferece capacidade de transformação muito mais sofisticada — parsing com grok, enriquecimento com GeoIP, roteamento condicional, múltiplos pipelines simultâneos.
+Logstash é uma ferramenta de processamento de dados. Ele recebe dados de diversas fontes, aplica transformações — como extrair campos de um texto de log, converter formatos de data ou adicionar informações de geolocalização — e envia o resultado para o Elasticsearch. É mais pesado que os Beats, mas muito mais poderoso quando o dado precisa ser transformado antes de ser indexado.
  
 ### Elastic Agent e Fleet
  
-O **Elastic Agent** é o agente unificado da Elastic, introduzido como alternativa de nova geração aos Beats individuais. Uma única instalação do Elastic Agent pode coletar logs, métricas, dados de segurança e eventos de rede, com todas as integrações gerenciadas centralmente via **Fleet Server** no Kibana. Em novas implementações que usam o Elasticsearch 9.x, o Elastic Agent é a abordagem recomendada.
+O **Elastic Agent** é o agente unificado da Elastic: uma única instalação substitui múltiplos Beats e centraliza a coleta de logs, métricas e dados de segurança. Todas as integrações e configurações são gerenciadas pelo **Fleet**, uma interface dentro do Kibana. Em implementações novas com Elasticsearch 9.x, o Elastic Agent é o caminho recomendado.
  
 ### Elastic Observability
  
-Elastic Observability é a solução da Elastic para monitoramento de aplicações e infraestrutura. Unifica três fontes de dados em uma única plataforma: **logs**, **métricas** e **traces** (rastreamento de requisições via APM). Na versão 9.x, a Elastic passou a adotar o padrão **OpenTelemetry** nativamente através do **EDOT** (Elastic Distributions of OpenTelemetry), que chegou ao status GA no 9.0. Isso permite coletar dados de observabilidade usando o padrão aberto OTel sem depender de agentes proprietários.
+Elastic Observability é a solução da Elastic para monitorar aplicações e infraestrutura. Reúne em um único lugar três tipos de dados essenciais para diagnóstico de problemas: **logs** (registros de eventos), **métricas** (dados de desempenho como CPU e memória) e **traces** (o caminho que uma requisição percorre dentro de uma aplicação). Na versão 9.x, a Elastic passou a adotar o padrão aberto **OpenTelemetry** como forma de coletar esses dados, o que facilita a integração com outras ferramentas do mercado.
  
 ### Elastic Security
  
-Elastic Security é a plataforma SIEM e de proteção de endpoints da Elastic. Combina análise de logs, detecção de ameaças com machine learning, inteligência de ameaças (threat intelligence) e resposta a incidentes em uma interface integrada ao Kibana. Na versão 9.x, inclui o **Attack Discovery** (GA no 9.0) — um recurso baseado em IA que agrupa e prioriza alertas automaticamente, reduzindo o tempo de triagem para analistas de segurança.
+Elastic Security é a plataforma de segurança da Elastic. Funciona como um **SIEM** (sistema de monitoramento e análise de eventos de segurança), centralizando logs de firewalls, servidores, endpoints e outros sistemas para detectar e investigar ameaças. Inclui regras de detecção baseadas em padrões conhecidos de ataque e, na versão 9.x, passou a contar com recursos de inteligência artificial para ajudar analistas a priorizar alertas automaticamente.
  
 ### Elastic Cloud Enterprise (ECE)
  
-Elastic Cloud Enterprise permite implantar e gerenciar o Elastic Stack em infraestrutura própria (on-premise ou cloud privada), com o mesmo nível de automação da Elastic Cloud gerenciada. Através de uma interface centralizada, é possível criar, configurar, escalar e monitorar múltiplos clusters de Elasticsearch e Kibana.
+Elastic Cloud Enterprise permite instalar e gerenciar o Elastic Stack na infraestrutura da própria organização — seja em servidores físicos, em máquinas virtuais ou em uma nuvem privada — com o mesmo nível de automação de um serviço gerenciado. Através de uma interface central, é possível criar, configurar, escalar e monitorar múltiplos clusters.
  
 ### Elastic Cloud on Kubernetes (ECK)
  
-Elastic Cloud on Kubernetes é o operador oficial da Elastic para ambientes Kubernetes. Automatiza o ciclo de vida dos componentes do Elastic Stack — deploy, upgrade, scaling, configuração de TLS e gestão de usuários — usando os mecanismos nativos do Kubernetes (Custom Resource Definitions e controllers). O ECK suporta o Elasticsearch 9.x a partir da versão 2.16 do operador.
+Elastic Cloud on Kubernetes é a solução oficial da Elastic para quem usa **Kubernetes** — uma plataforma amplamente adotada para gerenciar aplicações em contêineres. O ECK automatiza a instalação, atualização e configuração do Elastic Stack dentro de ambientes Kubernetes.
  
 ### AutoOps
  
-Introduzido como produto separado e disponibilizado gratuitamente a partir de 2025, o **AutoOps** é uma ferramenta de diagnóstico e recomendação operacional para clusters Elasticsearch. Monitora o cluster em tempo real, identifica problemas de performance, configuração e custo, e oferece recomendações acionáveis diretamente no ambiente — sem necessidade de enviar dados para a Elastic Cloud.
+Lançado como produto separado e disponibilizado gratuitamente em 2025, o **AutoOps** é uma ferramenta de diagnóstico para clusters Elasticsearch. Ele monitora o cluster em tempo real e aponta problemas de performance, configuração incorreta e oportunidades de redução de custo, com recomendações práticas diretamente na interface.
  
 ---
  
 ## 1.3 - Licenças da Elastic e subscrições
  
-Historicamente, o Elasticsearch e o Kibana foram distribuídos sob a licença **Apache 2.0**, que permite uso, modificação e redistribuição sem restrições relevantes para a maioria dos casos de uso.
+Historicamente, o Elasticsearch e o Kibana foram distribuídos sob a licença **Apache 2.0** — uma das licenças de código aberto mais permissivas, que permite usar, modificar e redistribuir o software praticamente sem restrições.
  
-### Mudança de licenciamento em 2021
+### Mudança de licença em 2021
  
-Em janeiro de 2021, a Elastic migrou o Elasticsearch e o Kibana para duas novas licenças:
+Em janeiro de 2021, a Elastic alterou a licença do Elasticsearch e do Kibana. O motivo principal foi a AWS: desde 2015, a Amazon oferecia o **Amazon Elasticsearch Service** — um serviço pago baseado no Elasticsearch — sem contribuir com o desenvolvimento do projeto. A Elastic entendia que isso era injusto e insustentável.
  
-- **Elastic License v2 (ELv2)**: permite uso, modificação e distribuição, mas proíbe a oferta do software como serviço gerenciado para terceiros sem um acordo com a Elastic.
-- **Server Side Public License (SSPL)**: similar em objetivo — quem oferece o software como serviço precisa disponibilizar publicamente o código-fonte de toda a infraestrutura envolvida.
+A nova licença, chamada **Elastic License v2 (ELv2)**, mantém a liberdade de uso para a grande maioria dos casos: você pode usar, modificar e distribuir o software. A única restrição relevante é que você não pode oferecer o Elasticsearch como um serviço pago para terceiros sem um acordo com a Elastic.
  
-A mudança foi motivada pelo comportamento da AWS, que desde 2015 oferecia o **Amazon Elasticsearch Service** — um serviço gerenciado baseado no Elasticsearch — sem contribuir para o desenvolvimento do projeto.
+Para desenvolvedores, engenheiros e empresas que usam o Elasticsearch internamente ou para implementar soluções para clientes, essa mudança não tem impacto nenhum.
  
-### Retorno parcial ao open source em 2024
+### Retorno ao Apache 2.0 em 2024
  
-Em agosto de 2024, a Elastic anunciou que o **Elasticsearch e o Kibana voltariam a ser distribuídos também sob a licença Apache 2.0**, mantendo a Elastic License v2 como opção paralela. Essa decisão foi motivada pela pressão da comunidade open source e pelo desejo de ampliar o ecossistema de contribuições. Na prática, os usuários agora têm a escolha entre as duas licenças ao usar o software.
+Em agosto de 2024, a Elastic anunciou que o Elasticsearch e o Kibana voltariam a ser distribuídos também sob a licença **Apache 2.0**, em paralelo à Elastic License v2. Os usuários podem escolher qual licença usar. Essa decisão foi tomada para reaproximar a Elastic da comunidade open source.
  
 ### O OpenSearch
  
-A resposta da AWS à mudança de 2021 foi criar o **OpenSearch**, um fork do Elasticsearch e Kibana na versão 7.10.2 (última sob Apache 2.0 antes da mudança), lançado em 2021 e mantido pela AWS e pela comunidade. O OpenSearch continua sob Apache 2.0 e é uma alternativa real especialmente para quem opera em ambiente AWS ou precisa de liberdade total de redistribuição.
+Quando a Elastic mudou a licença em 2021, a AWS criou o **OpenSearch**: uma versão alternativa do Elasticsearch baseada no código da versão 7.10.2 (a última sob Apache 2.0 antes da mudança), mantida pela AWS e pela comunidade. O OpenSearch continua sendo uma alternativa real, especialmente em ambientes AWS.
  
-Para engenheiros e implementadores: nenhuma dessas mudanças de licença impacta uso interno, desenvolvimento, análise de dados ou implementações para clientes. A restrição da ELv2 se aplica apenas a quem quer ofertar o Elasticsearch como serviço gerenciado para terceiros.
- 
-### Subscrições atuais
+### Subscrições disponíveis
  
 | Subscrição | Modelo | O que inclui |
 |------------|--------|--------------|
-| **Free & Open** | Self-managed, gratuito | Funcionalidades core do Elastic Stack, segurança completa (autenticação, TLS, RBAC), alertas, dashboards, ES\|QL |
-| **Elastic Cloud** | Cloud gerenciada pela Elastic | Todos os recursos Enterprise + SLA, suporte, provisionamento e upgrades automáticos |
-| **Enterprise** | Licença on-premise ou cloud privada | Machine Learning avançado, Elastic Security (SIEM completo), suporte dedicado, AutoOps |
+| **Free & Open** | Instalação própria, gratuito | Funcionalidades principais do Elastic Stack, segurança completa, alertas, dashboards, ES\|QL |
+| **Elastic Cloud** | Serviço gerenciado pela Elastic | Todos os recursos Enterprise + suporte, atualizações automáticas e SLA garantido |
+| **Enterprise** | Licença para instalação própria ou cloud privada | Machine Learning avançado, Elastic Security completo, suporte dedicado, AutoOps |
  
 > **Referência oficial**: [elastic.co/subscriptions](https://www.elastic.co/subscriptions)
  
@@ -185,11 +181,11 @@ Para engenheiros e implementadores: nenhuma dessas mudanças de licença impacta
  
 ## 1.4 - Conceitos fundamentais
  
-Esta seção apresenta os conceitos centrais do Elasticsearch que serão aprofundados ao longo do curso. O objetivo aqui é construir o vocabulário básico antes de trabalhar com a API e os dados.
+Esta seção apresenta o vocabulário básico do Elasticsearch. Os conceitos aqui são introdutórios — cada um deles será aprofundado nas seções seguintes.
  
 ### Documento
  
-Um documento é a unidade básica de informação no Elasticsearch. É representado em JSON e equivale, em termos conceituais, a uma linha em uma tabela de banco de dados relacional.
+Um documento é a unidade básica de dado no Elasticsearch. É armazenado no formato JSON e equivale, de forma simplificada, a uma linha em uma tabela de banco de dados relacional.
  
 ```json
 {
@@ -199,64 +195,62 @@ Um documento é a unidade básica de informação no Elasticsearch. É represent
   "method": "GET",
   "url": "/api/produtos",
   "response_time_ms": 43,
-  "@timestamp": "2025-05-01T10:32:00Z"
+  "@timestamp": "2026-05-01T10:32:00Z"
 }
 ```
  
-Cada documento pertence a um índice e recebe um identificador único (`_id`), que pode ser gerado automaticamente pelo Elasticsearch ou definido no momento da indexação.
+Cada documento pertence a um índice e possui um identificador único (`_id`), que pode ser definido na hora de inserir o dado ou gerado automaticamente pelo Elasticsearch.
  
 ### Índice
  
-Um índice é uma coleção de documentos com estrutura e propósito semelhantes. É identificado por um nome em letras minúsculas e funciona como o principal ponto de acesso para busca e análise.
+Um índice é um agrupamento de documentos com características semelhantes — por exemplo, todos os logs de um sistema, ou todos os registros de pedidos de uma loja. O índice é identificado por um nome em letras minúsculas e é a referência usada nas operações de busca e análise.
  
-> A analogia completa entre Elasticsearch e banco de dados relacional, bem como a estrutura interna de um índice, está detalhada na **Seção 2**.
+> A comparação detalhada entre índices do Elasticsearch e tabelas de banco de dados relacional está na **Seção 2**.
  
 ### Busca
  
-O Elasticsearch oferece dois modos principais de busca, que podem ser combinados:
+O Elasticsearch oferece três formas principais de busca, que podem ser usadas em conjunto:
  
-- **Full-text search**: busca por relevância em campos de texto. Os documentos retornados recebem um **score** que indica o grau de correspondência com a query. Ideal para buscas em descrições, mensagens de log e conteúdo textual.
-- **Busca exata (filter context)**: retorna documentos que satisfazem uma condição exata, sem calcular score. Mais eficiente e com resultados cacheados pelo Elasticsearch. Indicada para filtros por status, datas, IPs e identificadores.
-- **Busca semântica (a partir do 8.x, GA no 9.x)**: busca por similaridade de significado usando embeddings vetoriais. Permite encontrar documentos semanticamente próximos mesmo sem correspondência exata de palavras-chave. Implementada via campos do tipo `dense_vector` e algoritmos k-NN.
- 
-Na prática, muitas implementações combinam os três modos — o que a Elastic chama de **hybrid search**.
+- **Busca por texto (full-text search)**: encontra documentos que contêm determinadas palavras, ordenando os resultados por relevância. Ideal para campos descritivos, mensagens de log ou qualquer conteúdo textual.
+- **Busca exata (filtro)**: retorna documentos que atendem a uma condição precisa — por exemplo, `status = 200` ou datas dentro de um intervalo. Não calcula relevância, apenas inclui ou exclui o documento. É mais rápida e o resultado fica em cache.
+- **Busca semântica**: encontra documentos com base no significado, não nas palavras exatas. Por exemplo, buscar por "problema de conexão" pode retornar documentos que falam em "falha de rede" ou "timeout", mesmo sem usar as mesmas palavras. Esse tipo de busca depende de modelos de inteligência artificial e está disponível de forma nativa no Elasticsearch 9.x.
  
 ### Agregações
  
-Agregações permitem resumir e analisar conjuntos de dados diretamente no Elasticsearch, sem exportar os dados para outra ferramenta. O equivalente mais próximo no SQL seria uma combinação de `GROUP BY`, `COUNT`, `AVG` e funções de janela.
+Agregações são operações que resumem e analisam conjuntos de dados diretamente no Elasticsearch. O equivalente mais próximo no SQL seria `GROUP BY` combinado com funções como `COUNT`, `AVG` e `SUM`.
  
 Existem dois tipos principais:
  
 | Tipo        | O que faz | Exemplos |
 |-------------|-----------|---------|
-| **Bucket**  | Agrupa documentos em categorias | `terms`, `date_histogram`, `range`, `filters` |
-| **Metric**  | Calcula um valor sobre um conjunto de documentos | `avg`, `sum`, `min`, `max`, `cardinality`, `percentiles` |
+| **Bucket**  | Agrupa documentos em categorias | Agrupar por dia, por status HTTP, por país de origem |
+| **Metric**  | Calcula um valor sobre um grupo de documentos | Média de tempo de resposta, total de erros, valor máximo |
  
-As agregações podem ser aninhadas — por exemplo, agrupar por dia (`date_histogram`) e calcular a média de tempo de resposta (`avg`) dentro de cada grupo.
+As agregações podem ser combinadas: por exemplo, agrupar os dados por dia e calcular a média de tempo de resposta dentro de cada dia.
  
-### ES|QL — Elasticsearch Query Language
+### ES|QL — a nova linguagem de consulta do Elasticsearch
  
-Introduzida no Elasticsearch 8.11 e chegando ao status GA no 9.0, o **ES|QL** é uma linguagem de consulta baseada em pipes, semelhante em conceito ao SPL do Splunk ou ao KQL do Kusto. Permite escrever queries como pipelines encadeados de transformações:
+Introduzida no Elasticsearch 8.x e com suporte completo a partir da versão 9.0, o **ES|QL** é uma linguagem de consulta mais moderna e intuitiva do que a forma tradicional de consultar o Elasticsearch. Funciona como uma sequência de etapas encadeadas, onde o resultado de uma etapa alimenta a próxima:
  
 ```esql
 FROM logs-*
 | WHERE status >= 400
-| STATS count = COUNT(*), avg_time = AVG(response_time_ms) BY status
-| SORT count DESC
+| STATS total = COUNT(*), tempo_medio = AVG(response_time_ms) BY status
+| SORT total DESC
 ```
  
-O ES|QL é a linguagem recomendada para análise de dados no Elasticsearch 9.x, com suporte a JOIN, Views, integração com KQL e execução otimizada no motor do Elasticsearch.
+Essa query lê todos os logs, filtra apenas os erros (status maior ou igual a 400), conta quantos erros existem e calcula o tempo médio de resposta para cada tipo de erro, ordenando pelo mais frequente.
  
-> A Query DSL (JSON) continua suportada e é abordada na **Seção 3**. O ES|QL é tratado como complemento moderno, não substituto imediato.
+> A Query DSL — a forma de consulta no formato JSON que existe desde as primeiras versões — continua disponível e é abordada na **Seção 3**. O ES|QL é tratado como a alternativa moderna para análise de dados.
  
 ### Escalabilidade e resiliência
  
-O Elasticsearch foi projetado para ser distribuído desde o início — não é uma funcionalidade adicionada depois, é parte do design central. Os dois mecanismos principais são:
+O Elasticsearch foi projetado para funcionar em múltiplos servidores desde o início. Dois conceitos são centrais para isso:
  
-**Sharding**: um índice pode ser dividido em múltiplos fragmentos chamados shards. Cada shard é uma instância independente do Lucene e pode ser armazenada em nodes diferentes do cluster. Isso permite que as operações de indexação e busca sejam executadas em paralelo, distribuindo a carga.
+**Sharding**: um índice pode ser dividido em partes menores chamadas **shards**. Cada shard pode ficar em um servidor diferente, o que permite distribuir tanto o armazenamento quanto o processamento das consultas. Quanto mais shards, mais o trabalho é paralelizado.
  
-**Replicação**: cada shard primário pode ter uma ou mais cópias chamadas réplicas. As réplicas ficam em nodes diferentes do shard primário, garantindo que, se um node falhar, os dados ainda estejam disponíveis. Réplicas também participam das operações de busca, aumentando o throughput de leitura.
+**Replicação**: cada shard pode ter cópias em outros servidores, chamadas **réplicas**. Se um servidor falhar, as réplicas garantem que os dados continuem acessíveis e que o cluster permaneça funcionando sem perda de dados.
  
-**Escalabilidade horizontal**: para aumentar a capacidade do cluster, basta adicionar novos nodes. O Elasticsearch redistribui os shards automaticamente entre os nodes disponíveis — sem downtime e sem intervenção manual.
+**Escalar horizontalmente** significa que, quando o cluster precisa de mais capacidade, basta adicionar novos servidores. O Elasticsearch redistribui os shards automaticamente, sem precisar parar o serviço.
  
-> Os conceitos de sharding, replicação, tipos de nodes e alocação de shards são aprofundados na **Seção 4**.
+> Sharding, replicação, tipos de servidores no cluster e estratégias de alocação são abordados em detalhe na **Seção 4**.
