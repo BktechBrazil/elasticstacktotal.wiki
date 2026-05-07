@@ -31,6 +31,44 @@ Quando novos documentos são indexados, eles passam por três etapas:
  
 Entender esse ciclo é essencial para ajustar o comportamento de indexação, controlar o uso de memória e disco, e otimizar o desempenho de buscas em diferentes cargas de trabalho.
  
+### Distribuição de documentos nos Shards
+ 
+Quando um documento é indexado, o Elasticsearch precisa decidir em qual shard primário ele será armazenado. Essa decisão é feita por uma fórmula de roteamento baseada no `_id` do documento:
+ 
+```
+shard = hash(_id) % number_of_primary_shards
+```
+ 
+O Elasticsearch calcula o hash do `_id` e divide pelo número de primary shards — o resto da divisão determina o shard destino. Isso garante uma distribuição uniforme dos documentos entre os shards sem necessidade de coordenação central.
+ 
+**Consequências práticas:**
+ 
+- O número de primary shards não pode ser alterado depois da criação do índice, porque mudar esse número alteraria o resultado da fórmula — os documentos já indexados nunca seriam encontrados
+- É possível definir um roteamento customizado usando um campo específico no lugar do `_id` — útil para garantir que documentos relacionados fiquem no mesmo shard e otimizar buscas que sempre filtram por aquele campo
+ 
+### Tamanho e quantidade de Shards — orientações práticas
+ 
+Escolher o número correto de shards é uma das decisões mais importantes ao criar um índice. Tanto poucos quanto muitos shards causam problemas:
+ 
+**Problemas com poucos shards:**
+- Shards muito grandes ficam lentos para buscar e demoram muito para se recuperar após uma falha de node
+- Limita a capacidade de paralelizar operações de busca
+ 
+**Problemas com muitos shards:**
+- Cada shard consome memória do cluster (heap do master node e metadados)
+- Um número excessivo de shards pequenos gera mais overhead de coordenação do que ganho de performance
+ 
+**Referências práticas recomendadas pela Elastic:**
+ 
+| Parâmetro | Referência |
+|-----------|-----------|
+| Tamanho ideal por shard | Entre **10 GB e 50 GB** para a maioria dos casos de uso |
+| Tamanho máximo recomendado por shard | **50 GB** — acima disso, recovery e merge ficam lentos |
+| Número máximo de documentos por shard | Aproximadamente **200 milhões de documentos** |
+| Shards por GB de heap do node | No máximo **20 shards por GB de heap** |
+ 
+> **Exemplo prático**: se você espera ter um índice de 100 GB, o ideal é criar entre 2 e 10 shards primários. Se o índice vai crescer ao longo do tempo via rollover (como em logs), mantenha cada índice gerado pelo rollover entre 10 GB e 50 GB ajustando as condições de rollover no ILM.
+ 
 ---
  
 ## 4.2 - Alocação e roteamento de shards
@@ -73,6 +111,47 @@ Essa arquitetura é a base do **ILM (Index Lifecycle Management)**, abordado na 
 ![Hot-Warm-Cold Architecture](https://lh3.googleusercontent.com/pm7x4Seh65ogp117YbxthNnhpKuroCdFETcovv1ezilHVFdn6Gpl-AB_h7HiLsfYaRzm5FQ8Z6uWWIHX7LXMpiU2Aa-s_QdPD4TMxTa6sL9jacPfB0jXdksSI-FKTfBFA_ncuDAC)
  
 *Fonte: Opster — ILM: Manage the index lifecycle*
+ 
+### Capacity Planning — como estimar a capacidade do cluster
+ 
+Antes de provisionar um cluster para produção, é necessário estimar o volume de dados que ele vai armazenar e processar. Um sizing incorreto resulta em cluster subdimensionado (com degradação de performance) ou superdimensionado (com custo desnecessário).
+ 
+**Passo 1 — Estimar o volume de dados em disco:**
+ 
+```
+Volume total = tamanho_medio_por_doc × docs_por_dia × dias_de_retencao × fator_de_indice
+```
+ 
+- `tamanho_medio_por_doc`: tamanho médio de cada documento já indexado (use `_cat/indices` para medir em um ambiente de teste)
+- `docs_por_dia`: número estimado de documentos ingeridos por dia
+- `dias_de_retencao`: por quantos dias os dados precisam ficar disponíveis
+- `fator_de_indice`: o Elasticsearch indexa os dados e mantém estruturas auxiliares — o tamanho em disco costuma ser **1,5x a 2x** o tamanho dos dados brutos
+ 
+**Exemplo:** 10.000 documentos/dia × 1 KB por documento × 90 dias × 1,5 = **~1,35 GB**
+ 
+**Passo 2 — Calcular o disco necessário com réplicas:**
+ 
+```
+Disco total = Volume total × (1 + número_de_réplicas)
+```
+ 
+Com 1 réplica: `1,35 GB × 2 = ~2,7 GB`
+ 
+**Passo 3 — Estimar a memória (heap) necessária:**
+ 
+A regra da Elastic é: no máximo **20 shards por GB de heap**. Se você tem 100 shards no cluster e cada node tem 4 GB de heap, você precisa de pelo menos 5 nodes apenas para gerenciar os shards sem pressão de memória.
+ 
+**Passo 4 — Definir o perfil de carga:**
+ 
+O dimensionamento muda dependendo do perfil de uso:
+ 
+| Perfil | Característica | Onde investir |
+|--------|---------------|---------------|
+| **Ingestão intensiva** | Alto volume de escrita, poucas buscas | Mais nodes hot, SSDs rápidos, heap generoso |
+| **Consulta intensiva** | Muitas buscas simultâneas, pouca escrita | Mais réplicas, mais nodes data, memória RAM para cache do Lucene |
+| **Misto** | Equilíbrio entre escrita e leitura | Arquitetura Hot-Warm com separação clara de tiers |
+ 
+> **Referência oficial**: [elastic.co/docs/deploy-manage/production-guidance/sizing-and-capacity-planning](https://www.elastic.co/docs/deploy-manage/production-guidance/sizing-and-capacity-planning)
  
 ---
  
