@@ -1,50 +1,130 @@
-### 5.1 - Mapping
-
-**Importância e Benefícios:** 
-
-O mapping no Elasticsearch define como os dados são armazenados e indexados. Uma configuração de mapping adequada permite que você otimize o armazenamento, melhore a performance das consultas e controle a análise de texto.
-
-**Exemplo de Uso:**
-
+## 6.1 - Mapping
+ 
+O mapping define como os campos de um documento são armazenados e indexados no Elasticsearch. É equivalente ao schema de uma tabela em um banco de dados relacional — mas com diferenças importantes: no Elasticsearch, o mapping pode ser definido explicitamente antes da indexação ou inferido automaticamente pelo próprio Elasticsearch ao receber o primeiro documento.
+ 
+Definir o mapping explicitamente é uma boa prática em ambientes de produção. Sem isso, o Elasticsearch pode inferir tipos incorretos — por exemplo, tratar um campo de CEP como `long` em vez de `keyword` — e o mapping não pode ser alterado depois que os dados já foram indexados. Para mudar o tipo de um campo, é necessário reindexar os dados.
+ 
+### Tipos de campo (Field Data Types)
+ 
+Os tipos mais usados no dia a dia:
+ 
+| Tipo | Uso típico |
+|------|-----------|
+| `text` | Texto livre — será analisado (tokenizado) para full-text search |
+| `keyword` | Valores exatos — usado para filtros, ordenação e agregações (ex: status, UF, ID) |
+| `integer` / `long` / `double` / `float` | Valores numéricos |
+| `date` | Datas e timestamps |
+| `boolean` | Verdadeiro ou falso |
+| `geo_point` | Coordenadas geográficas (latitude/longitude) |
+| `nested` | Arrays de objetos com relacionamento interno preservado |
+| `object` | Objeto JSON aninhado |
+ 
+### Exemplo de mapping explícito
+ 
 ```json
 PUT /clientes
 {
   "mappings": {
     "properties": {
-      "nome": { "type": "text" },
+      "nome":  { "type": "text" },
       "idade": { "type": "integer" },
       "email": { "type": "keyword" }
     }
   }
 }
 ```
-
-Este exemplo define um índice `clientes` com campos específicos e tipos de dados definidos.
-
-**Dynamic Mapping:**
-
-O Elasticsearch pode inferir os tipos de dados dos campos durante a indexação. No entanto, para um controle mais refinado, é recomendável definir o mapping explicitamente.
-
-**Exemplo de Dynamic Mapping:**
-
-Se você não definir um mapping e indexar um documento, o Elasticsearch criará um mapping automaticamente.
-
+ 
+### Multi-fields
+ 
+É possível indexar o mesmo campo com dois tipos diferentes usando `fields`. Isso é útil quando você precisa tanto de full-text search quanto de filtros/ordenação no mesmo campo:
+ 
+```json
+PUT /clientes
+{
+  "mappings": {
+    "properties": {
+      "nome": {
+        "type": "text",
+        "fields": {
+          "raw": {
+            "type": "keyword"
+          }
+        }
+      }
+    }
+  }
+}
+```
+ 
+Nesse exemplo, `nome` é indexado como `text` (para buscas por texto) e `nome.raw` como `keyword` (para ordenação e agregações exatas).
+ 
+### Mapeamento dinâmico (Dynamic Mapping)
+ 
+Quando nenhum mapping é definido, o Elasticsearch infere os tipos automaticamente ao indexar o primeiro documento:
+ 
 ```json
 POST /clientes/_doc/1
 {
-  "nome": "Maria",
+  "nome":  "Maria",
   "idade": 28
 }
 ```
-
-Neste caso, o Elasticsearch inferirá `nome` como `text` e `idade` como `integer`.
-
-**Dynamic Templates:**
-
-Permitem definir regras de mapping para campos com base em padrões de nome, tipo ou outras condições.
-
-**Exemplo de Dynamic Template:**
-
+ 
+O Elasticsearch inferirá `nome` como `text` (com subcampo `keyword` automático) e `idade` como `long`.
+ 
+O comportamento do mapeamento dinâmico é controlado pelo parâmetro `dynamic`, com três valores possíveis:
+ 
+| Valor | Comportamento |
+|-------|--------------|
+| `true` (padrão) | Novos campos são detectados e adicionados ao mapping automaticamente |
+| `false` | Novos campos são aceitos e armazenados no `_source`, mas **não são indexados** — não podem ser pesquisados |
+| `strict` | Documentos com campos não mapeados são **rejeitados** com erro |
+ 
+Exemplo com `dynamic: strict`:
+ 
+```json
+PUT /clientes
+{
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "codigo": { "type": "integer" },
+      "nome":   { "type": "text" }
+    }
+  }
+}
+```
+ 
+Com essa configuração, qualquer documento que contenha campos além de `codigo` e `nome` será rejeitado pelo Elasticsearch.
+ 
+### Dynamic Templates
+ 
+Permitem definir regras de mapeamento para campos novos com base em padrões de nome ou tipo. São aplicadas somente quando o mapeamento dinâmico está ativo e um campo novo é encontrado.
+ 
+Exemplo — todos os campos do tipo string que comecem com `logradouro` devem ser indexados como `keyword`:
+ 
+```json
+PUT /clientes
+{
+  "mappings": {
+    "dynamic_templates": [
+      {
+        "logradouros_as_keywords": {
+          "match_mapping_type": "string",
+          "match_pattern": "regex",
+          "match": "^logradouro.*",
+          "mapping": {
+            "type": "keyword"
+          }
+        }
+      }
+    ]
+  }
+}
+```
+ 
+Outro exemplo comum — tratar todos os campos de string como `keyword` por padrão:
+ 
 ```json
 PUT /clientes
 {
@@ -62,85 +142,54 @@ PUT /clientes
   }
 }
 ```
-
-Este template trata todos os novos campos de string como `keyword`.
-
-```json
-POST clientes/_doc/1
-{
-  "frase": "Boa tarde a todos"  
-}
-
-GET clientes/_mapping
-```
-
-Analisando o mapeamento do campo criado, observa-se que o dynamic template reconheceu o novo campo como string e o indexou como keyword.
-
-**Field Data Types:**
-
-Os tipos de dados de campo incluem `text`, `keyword`, `date`, `integer`, `float`, `boolean` e muitos outros.
-
-**Exemplo de Multi-Field:**
-
-```json
-PUT /clientes
-{
-  "mappings": {
-    "properties": {
-      "nome": {
-        "type": "text",
-        "fields": {
-          "raw": { 
-            "type":  "keyword"
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-Neste exemplo, `nome` é indexado como `text` e como `keyword` no subcampo `raw`.
-
-### 5.2 - Análise de Texto: Analysis, Analyzers, Tokenization e Normalizers
-
-#### Analysis
-
+ 
+---
+ 
+## 6.2 - Analysis: Analyzers, Tokenizers e Filters
+ 
+A análise de texto é o processo que o Elasticsearch aplica sobre campos do tipo `text` no momento da indexação e da busca. Ela transforma o texto bruto em uma lista de termos (tokens) que serão armazenados no índice invertido.
+ 
 ![Analysis Elastic](https://codingexplained.com/wp-content/uploads/Introduction-to-analysis.png)
-
-A análise de texto no Elasticsearch é um processo fundamental que transforma texto bruto em termos ou tokens que podem ser indexados. Esse processo é composto por várias etapas, incluindo tokenização, filtragem de tokens, e, em alguns casos, normalização. A análise é essencial para realizar buscas eficientes em campos de texto, permitindo que o Elasticsearch entenda e compare os dados de texto.
-
-#### Analyzers
-
+ 
+### Componentes de um Analyzer
+ 
+Um analyzer é composto por três partes, aplicadas em sequência:
+ 
 ![Analyzers Elastic](https://codingexplained.com/wp-content/uploads/Analyzer-flow-1024x326.png)
-
-
-Um analyzer no Elasticsearch é uma ferramenta que encapsula o processo de análise de texto, combinando três componentes principais: o tokenizer e, opcionalmente, vários token filters e character filters.
-
-- **Tokenizers**: Divide o texto em tokens (geralmente palavras). Por exemplo, o tokenizer `standard` divide o texto em palavras com base em certos critérios de separação, como espaços e pontuação.
-  
-- **Token Filters**: Processam a sequência de tokens gerados pelo tokenizer. Eles podem modificar, adicionar ou remover tokens. Exemplos incluem `lowercase` (converte todos os tokens em letras minúsculas) e `stop` (remove palavras comuns, também conhecidas como stopwords).
-  
-- **Character Filters**: Processam o texto antes da tokenização, permitindo a substituição ou remoção de caracteres. Por exemplo, um character filter pode remover HTML ou converter caracteres HTML em seus equivalentes de texto.
-
-**Exemplo de Analyzer:**
-
+ 
+1. **Character Filters**: processam o texto bruto antes da tokenização. Podem remover ou substituir caracteres — por exemplo, remover tags HTML ou converter `&` em `and`.
+ 
+2. **Tokenizer**: divide o texto em tokens. O tokenizer `standard` divide por espaços e pontuação, removendo a pontuação dos tokens resultantes. Cada analyzer tem exatamente um tokenizer.
+ 
+3. **Token Filters**: processam cada token gerado pelo tokenizer. Podem converter para minúsculas (`lowercase`), remover stopwords (`stop`), aplicar stemming, adicionar sinônimos, entre outros.
+ 
+### Analyzers built-in
+ 
+O Elasticsearch vem com vários analyzers prontos para uso:
+ 
+| Analyzer | O que faz |
+|----------|-----------|
+| `standard` | Tokeniza por espaços e pontuação, converte para minúsculas. É o padrão para campos `text`. |
+| `simple` | Tokeniza por qualquer caractere não-letra, converte para minúsculas |
+| `whitespace` | Tokeniza apenas por espaços — preserva pontuação |
+| `keyword` | Não tokeniza — trata o campo inteiro como um único token |
+| `portuguese` | Analyzer com stemming e stopwords em português |
+| `english` | Analyzer com stemming e stopwords em inglês |
+ 
+### Testando um analyzer
+ 
+A API `_analyze` permite testar como um texto será processado por um analyzer, sem precisar indexar nada:
+ 
 ```json
 GET /_analyze
 {
   "analyzer": "standard",
-  "text": "Text for analysis!"
+  "text": "Texto para análise!"
 }
 ```
-
-Este exemplo demonstra como um texto será analisado usando o analyzer `standard`.
-
-#### Tokenization
-
-Tokenization é o processo de dividir o texto em uma série de tokens ou termos. É o primeiro passo crítico na análise de texto, pois determina a granularidade dos dados que serão indexados e pesquisados.
-
-**Exemplo de Tokenization:**
-
+ 
+Testando apenas o tokenizer:
+ 
 ```json
 POST /_analyze
 {
@@ -148,17 +197,21 @@ POST /_analyze
   "text": "Quick brown fox."
 }
 ```
-
-Este exemplo mostra como o texto será dividido em tokens usando o tokenizer `standard`.
-
-#### Normalizers
-
-Os normalizers são usados para campos do tipo `keyword` e aplicam uma transformação de normalização de texto. Diferentemente dos analyzers, que podem alterar o número de termos, os normalizers sempre produzem exatamente um termo por termo de entrada, sendo úteis para normalizar tokens para buscas consistentes, como converter textos para minúsculas.
-
-**Exemplo de Normalizer:**
-
-Suponha que você tenha definido um normalizer no seu mapping que converte texto para minúsculas:
-
+ 
+Testando um analyzer de um índice específico:
+ 
+```json
+POST /fornecedor/_analyze
+{
+  "analyzer": "my_analyzer_ngram_3",
+  "text": "GOL Linhas Aereas"
+}
+```
+ 
+### Normalizers
+ 
+Normalizers são semelhantes aos analyzers, mas aplicados a campos do tipo `keyword`. A diferença principal: um normalizer sempre produz exatamente um token por entrada — ele transforma o valor sem dividi-lo. São usados para normalizar valores antes de armazená-los, como converter para minúsculas.
+ 
 ```json
 PUT /meu_index
 {
@@ -183,22 +236,22 @@ PUT /meu_index
   }
 }
 ```
-
-Este normalizer pode ser usado para garantir que todos os dados no campo `meu_campo_keyword` sejam armazenados em letras minúsculas.
-
+ 
+Com esse normalizer, o valor `"BOA TARDE"` será armazenado e indexado como `"boa tarde"`, tornando as buscas case-insensitive nesse campo.
+ 
 ```json
-POST meu_index/_doc/
+POST /meu_index/_doc/
 {
   "meu_campo_keyword": "BOA TARDE"
 }
 ```
-
+ 
 ```json
-GET meu_index/_search
+GET /meu_index/_search
 {
-  "size": 0, 
+  "size": 0,
   "aggs": {
-    "my_aggs": {
+    "meus_valores": {
       "terms": {
         "field": "meu_campo_keyword"
       }
@@ -206,15 +259,22 @@ GET meu_index/_search
   }
 }
 ```
-
-### 5.3 - Alias
-
-**Aliases e sua Aplicabilidade:**
-
-Um alias é um nome alternativo para um índice que pode ser usado para ocultar detalhes de implementação aos usuários ou aplicações.
-
-**Exemplo de Criação de Alias:**
-
+ 
+---
+ 
+## 6.3 - Aliases
+ 
+Um alias é um nome alternativo que aponta para um ou mais índices. Para quem consome os dados (aplicações, dashboards, queries), o alias funciona exatamente como um índice — mas por trás pode estar apontando para um, vários índices ou até para um subconjunto filtrado de um índice.
+ 
+**Casos de uso comuns:**
+ 
+- **Abstração de versão**: renomear ou reindexar dados sem alterar o nome que as aplicações usam
+- **Alias multi-índice**: fazer uma query em vários índices ao mesmo tempo por um único nome
+- **Alias filtrado**: expor apenas um subconjunto de documentos de um índice (ex: apenas registros de um cliente específico)
+- **Write index**: controlar em qual índice as escritas são direcionadas (usado pelo ILM)
+ 
+### Criando um alias simples
+ 
 ```json
 POST /_aliases
 {
@@ -228,13 +288,11 @@ POST /_aliases
   ]
 }
 ```
-
-Agora, `clientes_atuais` pode ser usado no lugar do nome do índice `clientes`.
-
-**Aliases com Filtros:**
-
-**Exemplo de Alias com Filtro:**
-
+ 
+A partir desse momento, `clientes_atuais` pode ser usado no lugar de `clientes` em qualquer operação de leitura.
+ 
+### Alias com filtro
+ 
 ```json
 POST /_aliases
 {
@@ -243,23 +301,49 @@ POST /_aliases
       "add": {
         "index": "clientes",
         "alias": "clientes_adultos",
-        "filter": { "range": { "idade": { "gte": 18 } } }
+        "filter": {
+          "range": {
+            "idade": { "gte": 18 }
+          }
+        }
       }
     }
   ]
 }
 ```
-
-Este alias `clientes_adultos` só expõe documentos de clientes com 18 anos ou mais.
-
-### 5.4 - Laboratório 1: Criando um Índice com Mapeamento Específico no Elasticsearch
-
-Neste laboratório, vamos criar um índice no Elasticsearch chamado `clientes` com um mapeamento específico para os campos `codigo`, `nome`, `sexo`, `estado_civil`, `data_nascimento` e `caracteristicas`. Além disso, configuraremos um mapeamento dinâmico para campos com o prefixo `logradouro` para serem tratados como `keyword`.
-
-#### Etapa 1: Criar o Índice com Mapeamento
-
-1. **Definir o Índice e o Mapeamento:**
-
+ 
+O alias `clientes_adultos` expõe apenas documentos de clientes com 18 anos ou mais. O filtro é aplicado automaticamente — quem usa o alias não precisa saber que ele existe.
+ 
+### Removendo um alias
+ 
+```json
+POST /_aliases
+{
+  "actions": [
+    {
+      "remove": {
+        "index": "clientes",
+        "alias": "clientes_atuais"
+      }
+    }
+  ]
+}
+```
+ 
+### Listando aliases
+ 
+```json
+GET /_cat/aliases?v
+```
+ 
+---
+ 
+## 6.4 - Laboratório 1: criando um índice com mapping explícito e dynamic templates
+ 
+Neste laboratório, vamos criar um índice `clientes` com um mapping explícito para campos conhecidos e um dynamic template para tratar automaticamente campos de endereço como `keyword`.
+ 
+### Etapa 1 — Criar o índice com mapping
+ 
 ```json
 PUT /clientes
 {
@@ -283,41 +367,29 @@ PUT /clientes
       "nome": {
         "type": "text",
         "fields": {
-          "keyword": {
-            "type": "keyword"
-          }
+          "keyword": { "type": "keyword" }
         }
       },
-      "sexo": {
-        "type": "keyword"
-      },
-      "estado_civil": {
-        "type": "keyword"
-      },
-      "data_nascimento": {
-        "type": "date"
-      },
-      "caracteristicas": {
-        "type": "text"
-      }
+      "sexo":            { "type": "keyword" },
+      "estado_civil":    { "type": "keyword" },
+      "data_nascimento": { "type": "date" },
+      "caracteristicas": { "type": "text" }
     }
   }
 }
 ```
-
-Explicação:
-
-- `codigo`: Campo do tipo `integer`.
-- `nome`: Campo do tipo `text` com um subcampo `keyword` para permitir buscas exatas e baseadas em texto.
-- `sexo` e `estado_civil`: Campos do tipo `keyword` para buscas exatas.
-- `data_nascimento`: Campo do tipo `date` para armazenar datas.
-- `caracteristicas`: Campo do tipo `text` para armazenar texto livre.
-- `dynamic_templates`: Template dinâmico que aplica o tipo `keyword` a qualquer campo que comece com `logradouro`.
-
-#### Etapa 2: Indexando Documentos de Exemplo
-
-Agora, vamos indexar um documento de exemplo para ver o mapeamento em ação.
-
+ 
+Explicação dos campos:
+ 
+- `codigo`: número inteiro
+- `nome`: texto livre com subcampo `keyword` para ordenação e agregações
+- `sexo` e `estado_civil`: valores exatos, sem análise de texto
+- `data_nascimento`: campo de data
+- `caracteristicas`: texto livre para full-text search
+- `dynamic_templates`: qualquer campo novo que comece com `logradouro` será automaticamente indexado como `keyword`
+ 
+### Etapa 2 — Indexar um documento de exemplo
+ 
 ```json
 POST /clientes/_doc/1
 {
@@ -328,521 +400,436 @@ POST /clientes/_doc/1
   "data_nascimento": "1980-05-15",
   "caracteristicas": "Amigável, extrovertido, atencioso",
   "logradouro_principal": "Rua das Flores",
-  "logradouro_secundario": "Avenida das Árvores"
+  "logradouro_secundario": "Avenida das Arvores"
 }
 ```
-
-Neste exemplo, os campos `logradouro_principal` e `logradouro_secundario` são tratados como `keyword` devido ao nosso mapeamento dinâmico.
-
-#### Etapa 3: Validando o Mapeamento
-
-Você pode verificar o mapeamento efetivo usando a seguinte chamada API:
-
+ 
+Os campos `logradouro_principal` e `logradouro_secundario` não estão definidos no mapping — serão detectados pelo dynamic template e indexados como `keyword` automaticamente.
+ 
+### Etapa 3 — Validar o mapping aplicado
+ 
 ```json
 GET /clientes/_mapping
 ```
-
-Essa chamada retornará o mapeamento atual do índice `clientes`, permitindo que você confirme se todos os campos estão configurados conforme desejado.
-
-#### Etapa 4: Acrescentando Parâmetro Dynamic no Mapeamento
-
-O parâmetro `dynamic` no mapeamento do Elasticsearch controla como os campos não especificados no mapeamento são tratados quando novos documentos são indexados. Ele pode ter três valores: `true`, `false` e `strict`.
-
-1. **Dynamic: true**
-
-   Este é o valor padrão. Quando `dynamic` está configurado como `true`, o Elasticsearch detecta automaticamente os tipos de campo dos campos não mapeados e os adiciona ao mapeamento.
-
-   **Exemplo:**
-
-   Se indexarmos um novo documento com um campo não definido no mapeamento, como `novo_campo`, o Elasticsearch adicionará automaticamente `novo_campo` ao mapeamento com um tipo inferido.
-
-2. **Dynamic: false**
-
-   Quando configurado como `false`, o Elasticsearch não adicionará novos campos ao mapeamento. Os campos não mapeados serão aceitos e indexados, mas não serão pesquisáveis.
-
-   **Exemplo de Mapeamento com Dynamic False:**
-
-   ```json
-   PUT /clientes
-   {
-     "mappings": {
-       "dynamic": "false",
-       "dynamic_templates": [
-         {
-           "logradouros_as_keywords": {
-             "match_mapping_type": "string",
-             "match_pattern": "regex",
-             "match": "^logradouro.*",
-             "mapping": {
-               "type": "keyword"
-             }
-           }
-         }
-       ],
-       "properties": {
-         "codigo": {
-           "type": "integer"
-         }
-         // outros campos mapeados
-       }
-     }
-   }
-   ```
-
-   Se indexarmos um documento com um campo que não esteja no mapeamento, esse campo será armazenado, mas não será adicionado ao mapeamento.
-
-3. **Dynamic: strict**
-
-   Se `dynamic` for configurado como `strict`, o Elasticsearch rejeitará documentos que contêm campos não mapeados, retornando um erro.
-
-   **Exemplo de Mapeamento com Dynamic Strict:**
-
-   ```json
-   PUT /clientes
-   {
-     "mappings": {
-       "dynamic": "strict",
-       "dynamic_templates": [
-         {
-           "logradouros_as_keywords": {
-             "match_mapping_type": "string",
-             "match_pattern": "regex",
-             "match": "^logradouro.*",
-             "mapping": {
-             "type": "keyword"
-             }
-           }
-         }
-       ],
-       "properties": {
-         "codigo": {
-           "type": "integer"
-         }
-         // outros campos mapeados
-       }
-     }
-   }
-   ```
-
-   Nesse caso, se tentarmos indexar um documento com um campo que não esteja no mapeamento, receberemos um erro.
-
-Ao definir `dynamic` como `strict`, o Elasticsearch garantirá que somente os campos definidos no mapeamento possam ser indexados, oferecendo um controle estrito sobre a estrutura dos dados no índice.
-
-### 5.5 - Laboratório 2 - Customizando Analysis e Analyzers
-
-Neste laboratório, vamos aprender a customizar um analyzer no Elasticsearch usando o tokenizer `edge_ngram`. Vamos aplicar isso no contexto de um índice chamado `fornecedor`, focando na tokenização do campo `nome_fornecedor` para aprimorar as buscas.
-
-#### Passo 1: Criando o Índice com Analyzer Customizado
-
-1. **Defina o índice `fornecedor` com o analyzer customizado:**
-
-   ```json
-   PUT /fornecedor
-   {
-     "settings": {
-       "analysis": {
-         "analyzer": {
-           "my_analyzer_ngram_3": {
-             "tokenizer": "split_3_ngram"
-           }
-         },
-         "tokenizer": {
-           "split_3_ngram": {
-             "type": "edge_ngram",
-             "min_gram": 3,
-             "max_gram": 15,
-             "token_chars": [
-               "letter",
-               "digit"
-             ]
-           }
-         }
-       }
-     },
-     "mappings": {
-       "properties": {
-         "codigo": { "type": "integer" },
-         "nome_fornecedor": { "type": "text", "fields": { "keyword": { "type": "keyword" } } },
-         "nome_fornecedor_engram": {
-           "type": "text",
-           "analyzer": "my_analyzer_ngram_3",
-           "search_analyzer": "my_analyzer_ngram_3",
-           "fields": { "keyword": { "type": "keyword" } }
-         },
-         "cnpj": { "type": "keyword" },
-         "endereco": { "type": "keyword" },
-         "bairro": { "type": "keyword" },
-         "cidade": { "type": "keyword" },
-         "uf": { "type": "keyword" }
-       }
-     }
-   }
-   ```
-
-   Aqui, criamos um tokenizer `edge_ngram` chamado `split_3_ngram`, que gera tokens com um comprimento de 3 a 15 caracteres. Este tokenizer é usado no analyzer `my_analyzer_ngram_3`, que é aplicado ao campo `nome_fornecedor_engram`.
-
-#### Passo 2: Testando o Tokenizer
-
-Para entender como o texto será tokenizado, você pode usar o seguinte comando:
-
+ 
+Confirme que `logradouro_principal` e `logradouro_secundario` aparecem com o tipo `keyword` no mapping retornado.
+ 
+### Etapa 4 — Testando os valores de `dynamic`
+ 
+**Testando `dynamic: false`** — campos novos são armazenados mas não indexados:
+ 
 ```json
-POST fornecedor/_analyze
+PUT /clientes_strict
+{
+  "mappings": {
+    "dynamic": "false",
+    "properties": {
+      "codigo": { "type": "integer" },
+      "nome":   { "type": "text" }
+    }
+  }
+}
+```
+ 
+Indexe um documento com um campo extra:
+ 
+```json
+POST /clientes_strict/_doc/1
+{
+  "codigo": 1,
+  "nome": "Teste",
+  "campo_novo": "valor ignorado"
+}
+```
+ 
+Tente buscar pelo `campo_novo` — nenhum resultado será retornado, pois o campo não foi indexado.
+ 
+**Testando `dynamic: strict`** — documentos com campos não mapeados são rejeitados:
+ 
+```json
+PUT /clientes_rigido
+{
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "codigo": { "type": "integer" },
+      "nome":   { "type": "text" }
+    }
+  }
+}
+```
+ 
+```json
+POST /clientes_rigido/_doc/1
+{
+  "codigo": 1,
+  "nome": "Teste",
+  "campo_nao_mapeado": "isso vai falhar"
+}
+```
+ 
+O Elasticsearch retornará um erro de mapping informando que `campo_nao_mapeado` não está definido no mapping do índice.
+ 
+---
+ 
+## 6.5 - Laboratório 2: customizando analyzers com edge_ngram
+ 
+O `edge_ngram` é um tokenizer que gera tokens progressivos a partir do início de cada palavra. Por exemplo, o texto "GOL" com `min_gram: 3` e `max_gram: 5` gera os tokens `GOL`, `GOLL`, `GOLLI` (se o texto fosse mais longo). Isso é especialmente útil para implementar busca progressiva enquanto o usuário digita — semelhante ao autocomplete.
+ 
+### Passo 1 — Criar o índice com analyzer customizado
+ 
+```json
+PUT /fornecedor
+{
+  "settings": {
+    "analysis": {
+      "analyzer": {
+        "my_analyzer_ngram_3": {
+          "tokenizer": "split_3_ngram"
+        }
+      },
+      "tokenizer": {
+        "split_3_ngram": {
+          "type": "edge_ngram",
+          "min_gram": 3,
+          "max_gram": 15,
+          "token_chars": ["letter", "digit"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "codigo":          { "type": "integer" },
+      "nome_fornecedor": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "nome_fornecedor_engram": {
+        "type": "text",
+        "analyzer": "my_analyzer_ngram_3",
+        "search_analyzer": "standard",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "cnpj":     { "type": "keyword" },
+      "endereco": { "type": "keyword" },
+      "bairro":   { "type": "keyword" },
+      "cidade":   { "type": "keyword" },
+      "uf":       { "type": "keyword" }
+    }
+  }
+}
+```
+ 
+> **Nota importante sobre `search_analyzer`**: no campo `nome_fornecedor_engram`, o analyzer de **indexação** é o `my_analyzer_ngram_3` (que gera os tokens em ngram), mas o analyzer de **busca** é o `standard`. Isso é intencional — na indexação queremos gerar todos os tokens progressivos, mas na busca queremos tratar o termo digitado pelo usuário como um token inteiro, não tokenizá-lo em ngrams. Usar o mesmo analyzer de indexação na busca produziria resultados incorretos.
+ 
+### Passo 2 — Testar o tokenizer
+ 
+Veja como o texto será dividido em tokens durante a indexação:
+ 
+```json
+POST /fornecedor/_analyze
 {
   "tokenizer": "split_3_ngram",
   "text": "GOLLINHASAEREAS"
 }
 ```
-
-Esse comando irá demonstrar como o texto "GOLLINHASAEREAS" será dividido em tokens pelo tokenizer customizado `my_analyzer_ngram_3`.
-
-#### Passo 3: Inserindo Documentos para Teste
-
-1. **Insira o primeiro documento:**
-
-   ```json
-   POST /fornecedor/_doc/1
-   {
-     "codigo": 124,
-     "nome_fornecedor": "GOL Linhas Aereas",
-     "nome_fornecedor_engram": "GOL Linhas Aereas",
-     "cnpj": "12222334000102",
-     "endereco": "Rua tal e etc",
-     "bairro": "Fulano",
-     "cidade": "Caxias",
-     "uf": "RJ"
-   }
-   ```
-
-2. **Insira o segundo documento:**
-
-   ```json
-   POST /fornecedor/_doc/1
-   {
-     "codigo": 124,
-     "nome_fornecedor": "TAM Linhas Aereas",
-     "nome_fornecedor_engram": "TAM Linhas Aereas",
-     "cnpj": "12222334000102",
-     "endereco": "Rua tal e etc",
-     "bairro": "Fulano",
-     "cidade": "Caxias",
-     "uf": "RJ"
-   }
-   ```
-
-#### Passo 4: Realizando uma Busca
-
-Agora, vamos realizar uma busca para verificar a eficácia do nosso analyzer:
-
+ 
+Observe que serão gerados tokens progressivos: `GOL`, `GOLL`, `GOLLI`, `GOLLL`... até o `max_gram` configurado.
+ 
+### Passo 3 — Inserir documentos
+ 
 ```json
-GET fornecedor/_search
+POST /fornecedor/_doc/1
+{
+  "codigo": 123,
+  "nome_fornecedor": "GOL Linhas Aereas",
+  "nome_fornecedor_engram": "GOL Linhas Aereas",
+  "cnpj": "12222334000101",
+  "endereco": "Rua das Flores, 100",
+  "bairro": "Centro",
+  "cidade": "Caxias",
+  "uf": "RJ"
+}
+```
+ 
+```json
+POST /fornecedor/_doc/2
+{
+  "codigo": 124,
+  "nome_fornecedor": "TAM Linhas Aereas",
+  "nome_fornecedor_engram": "TAM Linhas Aereas",
+  "cnpj": "12222334000102",
+  "endereco": "Avenida Brasil, 200",
+  "bairro": "Fulano",
+  "cidade": "Santos",
+  "uf": "SP"
+}
+```
+ 
+### Passo 4 — Realizar buscas com o campo ngram
+ 
+```json
+GET /fornecedor/_search
 {
   "query": {
     "match": {
-      "nome_fornecedor_engram": "TAMLINHASAEREAS"
+      "nome_fornecedor_engram": "TAM"
     }
   }
 }
 ```
-
-Nessa busca, estamos procurando por "TAMLINHASAEREAS" no campo `nome_fornecedor_engram`. Graças ao nosso analyzer customizado, mesmo que não haja uma correspondência exata, a busca será capaz de encontrar "TAM Linhas Aereas" graças à tokenização feita pelo `edge_ngram`.
-
-#### Conclusão
-
-Neste laboratório, você aprendeu a criar um analyzer customizado usando `edge_ngram` no Elasticsearch, aplicá-lo a um campo específico e testar sua funcionalidade. Além disso, você viu como inserir dados e realizar uma busca efetiva utilizando o analyzer customizado para melhorar a relevância dos resultados.
-
-### 5.6 - Laboratório 3 - Criando Aliases de Índices
-
-Neste laboratório, aprenderemos a unificar e organizar o acesso a múltiplos índices no Elasticsearch usando aliases. Primeiramente, criaremos dois índices, `fornecedor_matriz` e `fornecedor_filial`, e depois configuraremos aliases para unificá-los e criar uma visão filtrada.
-
-#### Passo 1: Criação dos Índices
-
-1. **Crie o índice `fornecedor_matriz`:**
-
-   ```json
-   PUT /fornecedor_matriz
-   {
-     "mappings": {
-       "properties": {
-         "codigo": { "type": "integer" },
-         "nome_fornecedor": {
-           "type": "text",
-           "fields": { "keyword": { "type": "keyword" } }
-         },
-         "cnpj": { "type": "keyword" },
-         "endereco": { "type": "keyword" },
-         "bairro": { "type": "keyword" },
-         "cidade": { "type": "keyword" },
-         "uf": { "type": "keyword" }
-       }
-     }
-   }
-   ```
-
-2. **Crie o índice `fornecedor_filial`:**
-
-   ```json
-   PUT /fornecedor_filial
-   {
-     "mappings": {
-       "properties": {
-         "codigo": { "type": "integer" },
-         "nome_fornecedor": {
-           "type": "text",
-           "fields": { "keyword": { "type": "keyword" } }
-         },
-         "cnpj": { "type": "keyword" },
-         "endereco": { "type": "keyword" },
-         "bairro": { "type": "keyword" },
-         "cidade": { "type": "keyword" },
-         "uf": { "type": "keyword" }
-       }
-     }
-   }
-   ```
-
-#### Passo 2: Inserindo Documentos nos Índices
-
-1. **Insira um documento no `fornecedor_matriz`:**
-
-   ```json
-   POST /fornecedor_matriz/_doc/1
-   {
-     "codigo": 124,
-     "nome_fornecedor": "TAM Linhas Aereas",
-     "cnpj": "12222334000102",
-     "endereco": "Rua tal e etc",
-     "bairro": "Fulano",
-     "cidade": "Caxias",
-     "uf": "RJ"
-   }
-   ```
-
-2. **Insira um documento no `fornecedor_filial`:**
-
-   ```json
-   POST /fornecedor_filial/_doc/1
-   {
-     "codigo": 124,
-     "nome_fornecedor": "GOL Linhas Aereas",
-     "cnpj": "12222334000102",
-     "endereco": "Rua tal e etc",
-     "bairro": "Fulano",
-     "cidade": "Santos",
-     "uf": "SP"
-   }
-   ```
-
-#### Passo 3: Criando o Alias "corporacao"
-
-1. **Configure o alias `corporacao` para unificar os dois índices:**
-
-   ```json
-   POST _aliases
-   {
-     "actions": [
-       {
-         "add": {
-           "index": "fornecedor_matriz",
-           "alias": "corporacao"
-         }
-       },
-       {
-         "add": {
-           "index": "fornecedor_filial",
-           "alias": "corporacao"
-         }
-       }
-     ]
-   }
-   ```
-
-2. **Teste a busca pelo alias `corporacao`:**
-
-   ```json
-   GET corporacao/_search
-   ```
-
-   Essa busca retornará resultados de ambos os índices, `fornecedor_matriz` e `fornecedor_filial`.
-
-#### Passo 4: Criando um Alias Filtrado "fornecedores_sp"
-
-1. **Crie um alias `fornecedores_sp` com um filtro para a UF "SP":**
-
-   ```json
-   POST _aliases
-   {
-     "actions": [
-       {
-         "add": {
-           "index": "fornecedor_*",
-           "alias": "fornecedores_sp",
-           "filter": {
-             "term": {
-               "uf": "SP"
-             }
-           }
-         }
-       }
-     ]
-   }
-   ```
-
-2. **Realize uma consulta pelo alias `fornecedores_sp`:**
-
-   ```json
-   GET fornecedores_sp/_search
-   ```
-
-   A consulta retornará apenas os documentos do estado de São Paulo.
-
-#### Conclusão
-
-Você aprendeu a criar e configurar aliases para unificar o acesso a múltiplos índices no Elasticsearch, além de poder restringir o acesso a informações especificas de determinados índices. Com o alias, também é possível aplicar o versionamento de um índice sem que o seu nome original seja alterado. 
-
-### 5.7 - Laboratório 4 - Aplicando todas as configurações de índice de uma só vez
-
-Neste laboratório, aprenderemos a configurar todos os parâmetros vistos nessa aula de uma só vez. Adicionalmente, vamos atrelar a essas configurações uma política de ILM para entendermos que também podemos definir tudo isso no momento da criação do índice. Primeiro, vamos criar a política que queremos atrelar aos índices em questão; depois, criaremos o que chamamos de componente template, além de atrelar ele a um index template. Por fim, faremos um bulk em dois índices para verificar as configurações feitas.
-
-#### Passo 1: Criação da política de ILM
-
-1. **Definir a política `policy_pessoas`:**
-
-   ```json
-   PUT _ilm/policy/policy_pessoas
-   {
-     "policy": {
-       "phases": {
-         "hot": {
-           "actions": {
+ 
+Graças ao edge_ngram, mesmo digitando apenas `TAM` a busca encontrará `TAM Linhas Aereas`. Teste também com `GOL` e compare os resultados.
+ 
+---
+ 
+## 6.6 - Laboratório 3: criando aliases de índice
+ 
+Neste laboratório, vamos criar dois índices representando a matriz e a filial de uma empresa, unificá-los com um alias e criar uma visão filtrada por estado.
+ 
+### Passo 1 — Criar os índices
+ 
+```json
+PUT /fornecedor_matriz
+{
+  "mappings": {
+    "properties": {
+      "codigo":          { "type": "integer" },
+      "nome_fornecedor": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "cnpj":     { "type": "keyword" },
+      "endereco": { "type": "keyword" },
+      "bairro":   { "type": "keyword" },
+      "cidade":   { "type": "keyword" },
+      "uf":       { "type": "keyword" }
+    }
+  }
+}
+```
+ 
+```json
+PUT /fornecedor_filial
+{
+  "mappings": {
+    "properties": {
+      "codigo":          { "type": "integer" },
+      "nome_fornecedor": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "cnpj":     { "type": "keyword" },
+      "endereco": { "type": "keyword" },
+      "bairro":   { "type": "keyword" },
+      "cidade":   { "type": "keyword" },
+      "uf":       { "type": "keyword" }
+    }
+  }
+}
+```
+ 
+### Passo 2 — Inserir documentos
+ 
+```json
+POST /fornecedor_matriz/_doc/1
+{
+  "codigo": 124,
+  "nome_fornecedor": "TAM Linhas Aereas",
+  "cnpj": "12222334000102",
+  "endereco": "Rua tal e etc",
+  "bairro": "Fulano",
+  "cidade": "Caxias",
+  "uf": "RJ"
+}
+```
+ 
+```json
+POST /fornecedor_filial/_doc/1
+{
+  "codigo": 124,
+  "nome_fornecedor": "GOL Linhas Aereas",
+  "cnpj": "12222334000102",
+  "endereco": "Rua tal e etc",
+  "bairro": "Fulano",
+  "cidade": "Santos",
+  "uf": "SP"
+}
+```
+ 
+### Passo 3 — Criar o alias `corporacao`
+ 
+O alias `corporacao` aponta para os dois índices ao mesmo tempo. Uma busca pelo alias retorna dados de ambos:
+ 
+```json
+POST /_aliases
+{
+  "actions": [
+    { "add": { "index": "fornecedor_matriz", "alias": "corporacao" } },
+    { "add": { "index": "fornecedor_filial", "alias": "corporacao" } }
+  ]
+}
+```
+ 
+```json
+GET /corporacao/_search
+```
+ 
+### Passo 4 — Criar um alias filtrado `fornecedores_sp`
+ 
+```json
+POST /_aliases
+{
+  "actions": [
+    {
+      "add": {
+        "index": "fornecedor_*",
+        "alias": "fornecedores_sp",
+        "filter": {
+          "term": { "uf": "SP" }
+        }
+      }
+    }
+  ]
+}
+```
+ 
+```json
+GET /fornecedores_sp/_search
+```
+ 
+A busca retornará apenas documentos com `uf: SP`, independentemente de qual índice eles estão.
+ 
+---
+ 
+## 6.7 - Laboratório 4: aplicando todas as configurações de índice em conjunto
+ 
+Neste laboratório vamos usar **component templates** e **index templates** para aplicar mapping, settings e uma política de ILM em múltiplos índices com uma única configuração. Esse é o padrão recomendado em produção para garantir consistência entre índices que seguem a mesma estrutura.
+ 
+O fluxo é:
+ 
+```
+ILM Policy → Component Template → Index Template → Índices (criados automaticamente)
+```
+ 
+### Passo 1 — Criar a ILM Policy
+ 
+```json
+PUT /_ilm/policy/policy_pessoas
+{
+  "policy": {
+    "phases": {
+      "hot": {
+        "actions": {}
+      },
+      "warm": {
+        "min_age": "1d",
+        "actions": {
+          "forcemerge": {
+            "max_num_segments": 1
           }
-         },
-         "warm": {
-           "min_age": "1d",
-           "actions": {
-             "forcemerge": {
-               "max_num_segments": 1
-             }
-           }
-         },
-         "cold": {
-           "min_age": "7d",
-           "actions": {
-             "freeze": {}
-           }
-         },
-         "delete": {
-           "min_age": "30d",
-           "actions": {
-             "delete": {}
-           }
-         }
-       }
-     }
-   }
-
-
-#### Passo 2: Criação do component template
-
-   Vamos criar o component template a atrelar às novas configurações a ILM Policy.
-
-1. **Definir o component template `ct_pessoas`:**
-
-   ```json
-   PUT _component_template/ct_pessoas
-   {
-     "template": {
-       "settings": {
-         "number_of_shards": 1,
-         "number_of_replicas": 1,
-         "index.lifecycle.name": "policy_pessoas"
-       },
-       "mappings": {
-         "properties": {
-           "nome": {
-             "type": "text"
-           },
-           "idade": {
-             "type": "integer"
-           },
-           "sexo": {
-             "type": "keyword"
-           },
-           "uf": {
-             "type": "keyword"
-           }
-         }
-       },
-       "aliases": {
-         "pessoas": {}
-       }
-     }
-   }
-   ```
-
-
-#### Passo 3: Criação do index template
-
-   Nesta etapa vamos criar o template do índice contendo todas as informações que criamos e vamos também atrelar um padrão de nome para os índices se associarem a esse template.
-
-1. **Definir o index template `it_pessoas`:**
-
-   ```json
-   PUT _index_template/it_pessoas
-   {
-     "index_patterns": ["pessoas_*"],
-     "composed_of": ["ct_pessoas"]
-   }
-
-
-#### Passo 4: Indexar documentos de exemplo
-
-1. **Indexar documentos no índice `pessoas_rj`:**
-
-   ```json
-   POST /_bulk
-   { "index" : { "_index" : "pessoas_rj", "_id" : "1" } }
-   { "nome" : "João da Silva", "sexo" : "masculino", "idade" : 19, "uf" : "RJ" }
-   { "index" : { "_index" : "pessoas_rj", "_id" : "2" } }
-   { "nome" : "Maria Oliveira", "sexo" : "feminino", "idade" : 28, "uf" : "RJ" }
-   { "index" : { "_index" : "pessoas_rj", "_id" : "3" } }
-   { "nome" : "Roberto Carlos", "sexo" : "masculino", "idade" : 35, "uf" : "RJ" }
-   { "index" : { "_index" : "pessoas_rj", "_id" : "4" } }
-   { "nome" : "Ana Maria", "sexo" : "feminino", "idade" : 14, "uf" : "RJ" }
-   { "index" : { "_index" : "pessoas_rj", "_id" : "5" } }
-   { "nome" : "Paulo Souza", "sexo" : "masculino", "idade" : 15, "uf" : "RJ" }
-   ```
-
-2. **Indexar documentos no índice `pessoas_sp`:**
-
-   ```json
-   POST /_bulk
-   { "index" : { "_index" : "pessoas_sp", "_id" : "1" } }
-   { "nome" : "Bruno Garcia", "sexo" : "masculino", "idade" : 22, "uf" : "SP" }
-   { "index" : { "_index" : "pessoas_sp", "_id" : "2" } }
-   { "nome" : "Renata Santos", "sexo" : "feminino", "idade" : 30, "uf" : "SP" }
-   { "index" : { "_index" : "pessoas_sp", "_id" : "3" } }
-   { "nome" : "Gilberto Ferreira", "sexo" : "masculino", "idade" : 48, "uf" : "SP" }
-   { "index" : { "_index" : "pessoas_sp", "_id" : "4" } }
-   { "nome" : "Maria Silva", "sexo" : "feminino", "idade" : 12, "uf" : "SP" }
-   { "index" : { "_index" : "pessoas_sp", "_id" : "5" } }
-   { "nome" : "Pedro Borges", "sexo" : "masculino", "idade" : 15, "uf" : "SP" }
-   ```
-
-
-#### Passo 5: Verificar indexação e aplicação das configurações
-
-   ```json
-   GET pessoas_rj
-   ```
-
-   ```json
-   GET pessoas_sp
-   ```
-
-   ```json
-   GET pessoas/_search
-   ```
-
-#### Conclusão
-
-Você aprendeu a aplicar todas as configurações vistas nessa página em poucas operações. Configuramos uma política de ILM, atrelamos essa política a um component template onde adicionamos configurações do índice e mapeamento dos campos esperados; após isso, associamos essas criações a um template de índice, que ficou responsável por encontrar novos índices que atendesse aos critérios passados e aplicasse neles as configurações criadas.
+        }
+      },
+      "delete": {
+        "min_age": "30d",
+        "actions": {
+          "delete": {}
+        }
+      }
+    }
+  }
+}
+```
+ 
+> **Nota sobre a fase cold**: versões anteriores desta política usavam a action `freeze` na fase cold. Essa action foi **removida no Elasticsearch 9.x**. Para dados frios em produção, a alternativa atual é usar `searchable_snapshot` — mas por simplicidade, este lab usa apenas hot, warm e delete.
+ 
+### Passo 2 — Criar o component template
+ 
+Um **component template** é um bloco reutilizável de configurações (settings, mappings, aliases) que pode ser incluído em um ou mais index templates. Isso evita repetição quando vários templates compartilham a mesma estrutura base.
+ 
+```json
+PUT /_component_template/ct_pessoas
+{
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "index.lifecycle.name": "policy_pessoas"
+    },
+    "mappings": {
+      "properties": {
+        "nome":  { "type": "text" },
+        "idade": { "type": "integer" },
+        "sexo":  { "type": "keyword" },
+        "uf":    { "type": "keyword" }
+      }
+    },
+    "aliases": {
+      "pessoas": {}
+    }
+  }
+}
+```
+ 
+### Passo 3 — Criar o index template
+ 
+O index template define o padrão de nome dos índices que receberão as configurações. O campo `composed_of` inclui o component template criado no passo anterior:
+ 
+```json
+PUT /_index_template/it_pessoas
+{
+  "index_patterns": ["pessoas_*"],
+  "composed_of": ["ct_pessoas"]
+}
+```
+ 
+A partir desse momento, qualquer índice criado com o padrão `pessoas_*` receberá automaticamente o mapping, os settings e a ILM policy definidos no component template.
+ 
+### Passo 4 — Indexar documentos de exemplo
+ 
+Como os índices `pessoas_rj` e `pessoas_sp` seguem o padrão `pessoas_*`, serão criados automaticamente com todas as configurações aplicadas:
+ 
+```json
+POST /_bulk
+{ "index": { "_index": "pessoas_rj", "_id": "1" } }
+{ "nome": "João da Silva",   "sexo": "masculino", "idade": 19, "uf": "RJ" }
+{ "index": { "_index": "pessoas_rj", "_id": "2" } }
+{ "nome": "Maria Oliveira",  "sexo": "feminino",  "idade": 28, "uf": "RJ" }
+{ "index": { "_index": "pessoas_rj", "_id": "3" } }
+{ "nome": "Roberto Carlos",  "sexo": "masculino", "idade": 35, "uf": "RJ" }
+{ "index": { "_index": "pessoas_rj", "_id": "4" } }
+{ "nome": "Ana Maria",       "sexo": "feminino",  "idade": 14, "uf": "RJ" }
+{ "index": { "_index": "pessoas_rj", "_id": "5" } }
+{ "nome": "Paulo Souza",     "sexo": "masculino", "idade": 15, "uf": "RJ" }
+```
+ 
+```json
+POST /_bulk
+{ "index": { "_index": "pessoas_sp", "_id": "1" } }
+{ "nome": "Bruno Garcia",     "sexo": "masculino", "idade": 22, "uf": "SP" }
+{ "index": { "_index": "pessoas_sp", "_id": "2" } }
+{ "nome": "Renata Santos",    "sexo": "feminino",  "idade": 30, "uf": "SP" }
+{ "index": { "_index": "pessoas_sp", "_id": "3" } }
+{ "nome": "Gilberto Ferreira","sexo": "masculino", "idade": 48, "uf": "SP" }
+{ "index": { "_index": "pessoas_sp", "_id": "4" } }
+{ "nome": "Maria Silva",      "sexo": "feminino",  "idade": 12, "uf": "SP" }
+{ "index": { "_index": "pessoas_sp", "_id": "5" } }
+{ "nome": "Pedro Borges",     "sexo": "masculino", "idade": 15, "uf": "SP" }
+```
+ 
+### Passo 5 — Verificar as configurações aplicadas
+ 
+```json
+GET /pessoas_rj
+```
+ 
+```json
+GET /pessoas_sp
+```
+ 
+```json
+GET /pessoas/_search
+```
+ 
+Verifique que ambos os índices têm o mapping, os settings e a ILM policy aplicados conforme o component template, e que a busca pelo alias `pessoas` retorna documentos dos dois índices.
