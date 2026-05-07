@@ -8,16 +8,23 @@ Definir o mapping explicitamente é uma boa prática em ambientes de produção.
  
 Os tipos mais usados no dia a dia:
  
-| Tipo | Uso típico |
-|------|-----------|
-| `text` | Texto livre — será analisado (tokenizado) para full-text search |
-| `keyword` | Valores exatos — usado para filtros, ordenação e agregações (ex: status, UF, ID) |
-| `integer` / `long` / `double` / `float` | Valores numéricos |
-| `date` | Datas e timestamps |
-| `boolean` | Verdadeiro ou falso |
-| `geo_point` | Coordenadas geográficas (latitude/longitude) |
-| `nested` | Arrays de objetos com relacionamento interno preservado |
-| `object` | Objeto JSON aninhado |
+| Tipo | Uso típico | Exemplo de valor |
+|------|-----------|-----------------|
+| `text` | Texto livre — será analisado (tokenizado) para full-text search | `"Produto de alta qualidade"` |
+| `keyword` | Valores exatos — usado para filtros, ordenação e agregações (ex: status, UF, ID) | `"SP"`, `"ativo"`, `"CA-2024-001"` |
+| `integer` | Números inteiros de 32 bits. Faixa: -2.147.483.648 a 2.147.483.647 | `42`, `-10`, `2024` (idade, ano, quantidade) |
+| `long` | Números inteiros de 64 bits. Faixa muito maior que integer | `1704067200000` (timestamps Unix em milissegundos, IDs grandes) |
+| `double` | Números decimais de 64 bits (alta precisão) | `19.99`, `-0.5`, `3.14159` (preços, coordenadas, taxas) |
+| `float` | Números decimais de 32 bits (menor precisão, ocupa menos espaço) | `1.5`, `98.6` (métricas de sistema, onde precisão absoluta não é crítica) |
+| `byte` | Inteiro de 8 bits. Faixa: -128 a 127 | `42` (flags, níveis de prioridade com poucos valores) |
+| `short` | Inteiro de 16 bits. Faixa: -32.768 a 32.767 | `1000` (portas de rede, códigos pequenos) |
+| `date` | Datas e timestamps | `"2024-05-01"`, `"2024-05-01T10:30:00Z"` |
+| `boolean` | Verdadeiro ou falso | `true`, `false` |
+| `geo_point` | Coordenadas geográficas (latitude/longitude) | `"-23.5505, -46.6333"` |
+| `nested` | Arrays de objetos com relacionamento interno preservado | Lista de itens de um pedido, cada um com nome e preço |
+| `object` | Objeto JSON aninhado | `{ "rua": "Av. Brasil", "numero": 100 }` |
+ 
+> **Dica prática**: na dúvida entre `integer` e `long`, prefira `long` — o custo de armazenamento é pequeno e evita problemas de overflow em campos que podem crescer. Entre `float` e `double`, use `double` para valores financeiros onde precisão importa, e `float` apenas em métricas de monitoramento onde uma pequena perda de precisão é aceitável.
  
 ### Exemplo de mapping explícito
  
@@ -742,7 +749,13 @@ PUT /_ilm/policy/policy_pessoas
 }
 ```
  
-> **Nota sobre a fase cold**: versões anteriores desta política usavam a action `freeze` na fase cold. Essa action foi **removida no Elasticsearch 9.x**. Para dados frios em produção, a alternativa atual é usar `searchable_snapshot` — mas por simplicidade, este lab usa apenas hot, warm e delete.
+> **Nota sobre a action `freeze` e as fases cold e frozen**: é importante não confundir as fases com as actions:
+>
+> - **Action `freeze`**: existia como action da fase **cold** e foi **removida no Elasticsearch 9.x**. Era usada para reduzir o uso de memória de índices pouco acessados.
+> - **Fase cold**: continua existindo no 9.x e é totalmente válida. A partir do Elasticsearch 7.10, o ILM injeta automaticamente a action `migrate` nas fases warm e cold, atualizando o `_tier_preference` do índice para movê-lo ao tier correspondente — sem necessidade de configurar o `allocate` explicitamente. Opcionalmente, a action `allocate` pode ser usada para controlar o número de réplicas ou definir regras de alocação customizadas além do tier padrão.
+> - **Fase frozen**: usa a action `searchable_snapshot` — os dados são movidos para um repositório de snapshots (S3, GCS, Azure) e ficam pesquisáveis sem ocupar disco local no cluster, mas com latência maior de acesso.
+>
+> Este lab usa apenas hot, warm e delete para simplificar. A fase cold com migração automática de tier e a fase frozen com `searchable_snapshot` são abordadas junto com a arquitetura Hot-Warm-Cold-Frozen da Seção 4.
  
 ### Passo 2 — Criar o component template
  
