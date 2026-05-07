@@ -2,7 +2,7 @@
  
 A Query DSL (Domain-Specific Language) é a linguagem de consulta tradicional do Elasticsearch. Baseada em JSON, ela permite construir desde buscas simples até queries complexas com múltiplos filtros, combinações booleanas e agregações.
  
-No Elasticsearch 9.x, a Query DSL continua sendo a forma principal de interagir com os dados via API, e é o que será usado nos laboratórios desta seção. O ES|QL — a linguagem de consulta mais moderna introduzida no 9.x — é abordado ao final desta seção como complemento.
+No Elasticsearch 9.x, a Query DSL continua sendo a forma principal de interagir com os dados via API, e é o que será usado nos laboratórios desta seção.
  
 Toda query no Elasticsearch é enviada como corpo de uma requisição HTTP para o endpoint `_search` de um índice:
  
@@ -652,44 +652,3 @@ GET /saldo/_search
 ```
  
 A pipeline aggregation `avg_bucket` opera sobre os resultados da agregação `saldo_por_sexo`, calculando a média das médias de cada bucket. O `buckets_path` usa a notação `agregacao_pai>agregacao_filha` para referenciar o resultado desejado.
- 
----
- 
-## 3.8 - ES|QL: a linguagem de consulta moderna do Elasticsearch
- 
-O **ES|QL** (Elasticsearch Query Language) é a alternativa moderna à Query DSL, disponível de forma completa a partir do Elasticsearch 9.0. Enquanto a Query DSL é baseada em JSON e estruturada por contextos aninhados, o ES|QL usa uma sintaxe de pipeline — cada etapa transforma os dados e passa o resultado para a próxima.
- 
-É acessado no Kibana em **Discover → Try ES|QL** ou diretamente via API no endpoint `_query`.
- 
-### Sintaxe básica
- 
-```esql
-FROM cadastro_clientes
-| WHERE sexo == "feminino"
-| SORT codigo ASC
-| LIMIT 5
-```
- 
-Cada linha após `FROM` é uma etapa do pipeline, separada por `|`. O resultado de cada etapa alimenta a próxima.
- 
-### Filtrando e calculando
- 
-```esql
-FROM saldo
-| WHERE saldo > 2000
-| STATS media = AVG(saldo), total = COUNT(*) BY estado
-| SORT media DESC
-```
- 
-Esta query filtra documentos com saldo acima de 2000, agrupa por estado, calcula a média e o total de documentos por grupo, e ordena pela média decrescente — tudo em quatro linhas.
- 
-### Quando usar ES|QL vs Query DSL
- 
-| Situação | Recomendação |
-|----------|--------------|
-| Análise exploratória de dados, debugging, dashboards | ES|QL |
-| Integrações via API com aplicações | Query DSL |
-| Queries complexas com múltiplos filtros e agregações aninhadas | Ambos funcionam — ES|QL tende a ser mais legível |
-| Busca semântica (kNN, semantic search) | Query DSL (por enquanto) |
- 
-> **Referência oficial**: [elastic.co/docs/reference/query-languages/esql](https://www.elastic.co/docs/reference/query-languages/esql)
