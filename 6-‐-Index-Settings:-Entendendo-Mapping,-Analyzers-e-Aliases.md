@@ -577,43 +577,44 @@ O `edge_ngram` é um tokenizer que gera tokens progressivos a partir do início 
 ```json
 PUT /fornecedor
 {
-  "settings": {
-    "analysis": {
-      "analyzer": {
-        "my_analyzer_ngram_3": {
-          "tokenizer": "split_3_ngram"
-        }
-      },
-      "tokenizer": {
-        "split_3_ngram": {
-          "type": "edge_ngram",
-          "min_gram": 3,
-          "max_gram": 15,
-          "token_chars": ["letter", "digit"]
-        }
-      }
-    }
-  },
-  "mappings": {
-    "properties": {
-      "codigo":          { "type": "integer" },
-      "nome_fornecedor": {
-        "type": "text",
-        "fields": { "keyword": { "type": "keyword" } }
-      },
-      "nome_fornecedor_engram": {
-        "type": "text",
-        "analyzer": "my_analyzer_ngram_3",
-        "search_analyzer": "standard",
-        "fields": { "keyword": { "type": "keyword" } }
-      },
-      "cnpj":     { "type": "keyword" },
-      "endereco": { "type": "keyword" },
-      "bairro":   { "type": "keyword" },
-      "cidade":   { "type": "keyword" },
-      "uf":       { "type": "keyword" }
-    }
-  }
+  "settings": {
+    "analysis": {
+      "analyzer": {
+        "my_analyzer_ngram_3": {
+          "tokenizer": "split_3_ngram",
+          "filter": ["lowercase"]
+        }
+      },
+      "tokenizer": {
+        "split_3_ngram": {
+          "type": "edge_ngram",
+          "min_gram": 3,
+          "max_gram": 15,
+          "token_chars": ["letter", "digit", "whitespace"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "codigo":          { "type": "integer" },
+      "nome_fornecedor": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "nome_fornecedor_engram": {
+        "type": "text",
+        "analyzer": "my_analyzer_ngram_3",
+        "search_analyzer": "standard",
+        "fields": { "keyword": { "type": "keyword" } }
+      },
+      "cnpj":     { "type": "keyword" },
+      "endereco": { "type": "keyword" },
+      "bairro":   { "type": "keyword" },
+      "cidade":   { "type": "keyword" },
+      "uf":       { "type": "keyword" }
+    }
+  }
 }
 ```
  
