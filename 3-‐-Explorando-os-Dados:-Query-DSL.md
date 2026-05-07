@@ -355,7 +355,7 @@ GET /cadastro_clientes/_search
 {
   "query": {
     "terms": {
-      "codigo": [4, 7, 8]
+      "codigo": [7, 8, 9]
     }
   }
 }
@@ -438,16 +438,18 @@ GET /cadastro_clientes/_search
   "query": {
     "boosting": {
       "positive": {
-        "match": { "nome_completo": "Silva" }
+        "match": { "nome_completo": "Costa" }
       },
       "negative": {
-        "range": { "codigo": { "lte": 3 } }
+        "range": { "codigo": { "lte": 7 } }
       },
       "negative_boost": 0.2
     }
   }
 }
 ```
+ 
+> Esta query retorna Clara Costa (codigo 6) e Tereza Costa (codigo 10). Clara Costa tem o score reduzido pelo fator `0.2` por satisfazer a condição `negative` — ela ainda aparece nos resultados, mas ranqueada abaixo de Tereza Costa.
  
 ---
  
