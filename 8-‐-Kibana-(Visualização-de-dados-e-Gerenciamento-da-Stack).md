@@ -1,96 +1,347 @@
-### 4.1 - Introdução ao Kibana
-
-O Kibana é uma ferramenta robusta e versátil desenvolvida para trabalhar em conjunto com o Elasticsearch. Funcionando como uma interface de usuário para o Elasticsearch, o Kibana simplifica a exploração e análise de dados indexados. Ele permite aos usuários criar visualizações personalizadas, dashboards informativos e realizar análises complexas, tudo isso de maneira intuitiva. Com sua integração perfeita com o Elasticsearch, o Kibana oferece uma solução completa para transformar dados brutos em insights valiosos.
-
-#### 4.1.1 - Discover
-
-A seção Discover do Kibana é a porta de entrada para a exploração de dados. Aqui, você pode pesquisar e filtrar dados armazenados nos índices do Elasticsearch em tempo real. Alguns pontos importantes incluem:
-
-* Barras de Pesquisa e Filtros: Utilizando a barra de pesquisa, você pode construir queries utilizando a Query DSL do Elasticsearch ou o Kibana Query Language (KQL), que é mais amigável. É possível também aplicar filtros para refinar os resultados.
-* Histograma de Tempo: Um histograma exibido na parte superior mostra a distribuição dos documentos ao longo do tempo, ajudando a identificar padrões e anomalias.
-* Listagem de Documentos: Os documentos correspondentes à pesquisa são listados na parte inferior. Cada documento pode ser expandido para visualizar seus detalhes completos.
-* Salvar e Compartilhar Descobertas: As pesquisas podem ser salvas para reutilização futura e compartilhadas com outros usuários do Kibana.
-
-#### 4.1.2 - Dashboards
-
-A ferramenta de Dashboards existente no Kibana, permite combinar múltiplas visualizações em uma única tela, proporcionando uma visão geral dos dados.
-
-* Criação e Customização: Adicione e organize visualizações, gráficos e mapas. É possível redimensionar e mover os elementos para criar uma apresentação visual personalizada.
-* Filtros e Controles: Utilize filtros globais e controles de data para ajustar o escopo dos dados exibidos em todas as visualizações do dashboard.
-* Compartilhamento e Embedding: Dashboards podem ser compartilhados via links ou incorporados em outras páginas web, facilitando a disseminação das informações.
-* Atualizações em Tempo Real: Os dashboards podem ser configurados para atualizar automaticamente, ideal para monitoramento contínuo de dados.
-
-#### 4.1.3 - Canvas
-
-O Canvas é uma ferramenta avançada de criação de apresentações visuais interativas que o Kibana oferece para seus usuários.
-
-* Slides e Layouts: Crie apresentações que combinam texto, imagens, formas e visualizações de dados. Organize o conteúdo em slides para uma experiência de apresentação fluida.
-* Elementos Dinâmicos: Insira gráficos, mapas e outros elementos que se atualizam dinamicamente com os dados do Elasticsearch.
-* Temas e Estilos: Personalize a aparência de sua apresentação utilizando temas, fontes e estilos variados.
-* Uso de Expressions: Utilize a linguagem de expressões do Canvas para manipular e transformar dados em tempo real.
-
-#### 4.1.4 - Maps
-
-O Maps do Kibana oferece uma visualização poderosa de dados geoespaciais.
-
-* Camadas de Dados: Adicione múltiplas camadas de dados a um único mapa. Cada camada pode representar diferentes tipos de dados, como pontos, linhas ou polígonos.
-* Fonte de Dados: Utilize índices do Elasticsearch, serviços de mapas ou arquivos de forma (shapefiles) para enriquecer os mapas.
-Interatividade: Os mapas são interativos, permitindo zoom, pan e clique em pontos de interesse para visualizar mais informações.
-* Filtros Geográficos: Aplique filtros geográficos para focar em áreas específicas.
-
-#### 4.1.5 - Machine Learning
-
-O módulo de Machine Learning do Kibana permite análises avançadas de dados utilizando algoritmos de aprendizado de máquina.
-
-* Detecção de Anomalias: Configure jobs de detecção de anomalias para monitorar métricas e identificar padrões incomuns nos dados.
-* Análise de Registros: Aplique machine learning para analisar logs e detectar eventos anômalos ou padrões de comportamento.
-* Previsões: Utilize modelos preditivos para prever tendências futuras com base nos dados históricos.
-* Visualizações de ML: Visualize os resultados dos modelos de machine learning diretamente no Kibana, com gráficos de anomalias, séries temporais e outros insights.
-
-
-#### 4.1.6 - Graph
-
-O Graph permite a exploração das conexões e relacionamentos nos seus dados.
-
-* Análise de Relacionamentos: Visualize e explore como documentos do Elasticsearch estão relacionados entre si.
-* Nodes e Arestas: Representa entidades como nodes e suas relações como arestas, facilitando a identificação de padrões e conexões.
-* Filtro e Foco: Utilize filtros para focar em subgrupos específicos de dados e explorar relacionamentos de maneira mais detalhada.
-* Exploração Interativa: Clique em nodos e arestas para expandir e explorar os relacionamentos conectados.
-
-#### 4.1.7 - Visualize Library
-
-A biblioteca de visualizações do Kibana é onde você cria e gerencia visualizações de dados.
-
-* Tipos de Visualizações: Oferece uma variedade de visualizações, incluindo gráficos de barras, linhas, torta, mapas de calor, histogramas, etc.
-* Criação de Visualizações: Utilize o editor de visualizações para selecionar o tipo de gráfico e configurar suas propriedades e fontes de dados.
-* Reutilização de Visualizações: As visualizações criadas podem ser reutilizadas em múltiplos dashboards, facilitando a consistência e economia de tempo.
-* Personalização: Customize a aparência das visualizações com cores, legendas, eixos, e rótulos.
-
-
-### 4.2 - Stack Management
-
-O Stack Management é a seção do Kibana responsável por gerenciar e configurar vários aspectos do Elastic Stack. Ele oferece uma interface centralizada para administrar índices, usuários, permissões, integrações e muito mais.
-
-#### 4.2.1 - Spaces
-
-Spaces é a funcionalidade que permite a criação de ambientes isolados dentro do Kibana, facilitando a organização e gerenciamento de conteúdo.
-
-* Criação de Spaces: Crie diferentes spaces para isolar dashboards, visualizações e outros conteúdos. Cada space pode ter seu próprio conjunto de índices e permissões.
-* Customização de Spaces: Personalize cada space com um nome, descrição e logotipo.
-* Navegação entre Spaces: Facilmente navegue entre diferentes spaces utilizando o menu de spaces no Kibana.
-
-#### 4.2.2 - Roles
-
-As Roles são utilizadas para definir permissões e controles de acesso no Elasticsearch e Kibana para um usuário específico ou um determinado grupo.
-
-* Criação de Roles: Defina roles que especificam permissões detalhadas para acessar índices, documentos e funcionalidades do Kibana.
-* Permissões Granulares: Configure permissões granulares para leitura, escrita, e administração de dados e funcionalidades.
-* Associação de Roles a Usuários: Associe roles a usuários para controlar quem pode acessar e modificar dados e configurações.
-
-#### 4.2.2 - Users
-
-A gestão de usuários no Kibana permite o controle de quem pode acessar o sistema e quais permissões possuem.
-
-* Criação e Gerenciamento de Usuários: Adicione e gerencie usuários, definindo suas informações e associando-os a roles específicas.
-* Autenticação e Autorização: Utilize mecanismos de autenticação integrados (como LDAP, SAML, ou OAuth) para gerenciar a identidade e acesso dos usuários.
-* Monitoramento de Atividades: Acompanhe as atividades dos usuários para auditoria e segurança.
+## 8.1 - Introdução ao Kibana
+ 
+O Kibana é a interface gráfica do Elastic Stack. É através dele que você explora os dados armazenados no Elasticsearch, cria visualizações, monta dashboards, gerencia a stack e acompanha o estado do cluster — tudo pelo navegador, sem precisar escrever código.
+ 
+Na versão 9.x, o Kibana evoluiu além de uma ferramenta de visualização: ele se tornou o ponto central de operação de toda a stack, reunindo observabilidade, segurança, gestão de índices, criação de pipelines, execução de queries ES|QL e até automações com inteligência artificial em uma única interface.
+ 
+### Estrutura do menu
+ 
+O Kibana 9.x organiza as funcionalidades em grandes grupos acessíveis pelo menu lateral:
+ 
+| Grupo | O que contém |
+|-------|-------------|
+| **Analytics** | Discover, Dashboards, Canvas, Maps, Machine Learning, Visualize Library |
+| **Observability** | Logs, Métricas, APM, Uptime, Alertas |
+| **Security** | SIEM, Detecção de ameaças, Cases, Timelines |
+| **Search** | Busca semântica, Playground, Conectores |
+| **Management** | Stack Management, Fleet, Dev Tools, Monitoring |
+ 
+---
+ 
+## 8.2 - Discover
+ 
+O Discover é o ponto de partida para exploração de dados no Kibana. Ele permite buscar, filtrar e inspecionar documentos armazenados nos índices do Elasticsearch em tempo real, sem precisar escrever queries manualmente.
+ 
+### O que você pode fazer no Discover
+ 
+**Criar e selecionar uma Data View**: uma Data View define de quais índices os dados serão lidos e qual campo será usado como referência de tempo. É o primeiro passo antes de explorar qualquer dado.
+ 
+**Barra de busca com KQL ou Lucene**: o Kibana Query Language (KQL) é a forma mais simples de filtrar dados no Discover. Ele oferece autocomplete e é mais intuitivo do que a Query DSL. Exemplo:
+ 
+```
+status: 200 and url: "/api/*"
+```
+ 
+**Histograma temporal**: exibe a distribuição dos documentos ao longo do tempo. Permite identificar picos, quedas e padrões de volume rapidamente, além de selecionar intervalos clicando e arrastando diretamente no gráfico.
+ 
+**Lista de documentos**: exibe os documentos que correspondem à busca atual. Cada documento pode ser expandido para visualizar todos os campos e seus valores. É possível adicionar ou remover colunas para personalizar a visualização.
+ 
+**Seletor de tempo**: controla o intervalo de tempo dos dados exibidos — desde os últimos 15 minutos até períodos customizados.
+ 
+**Salvar e compartilhar**: buscas podem ser salvas com um nome e reutilizadas em dashboards ou compartilhadas com outros usuários.
+ 
+### ES|QL no Discover
+ 
+A partir do Kibana 9.x, o Discover oferece o modo **ES|QL** como alternativa ao KQL. Basta clicar em "Try ES|QL" para alternar para o editor de queries em pipeline. O resultado é exibido em uma tabela editável, e é possível gerar visualizações diretamente a partir da query.
+ 
+### Lab — explorando dados com o Discover
+ 
+1. Acesse **Menu → Discover**
+2. Selecione a Data View correspondente aos índices `filebeat-*` ou `metricbeat-*` (criados no lab da seção 7)
+3. Ajuste o seletor de tempo para **Last 1 hour**
+4. Observe o histograma e a lista de documentos
+5. Na barra de busca, filtre por um campo específico usando KQL — por exemplo: `host.name: "web-server-01"`
+6. Adicione colunas relevantes à tabela clicando no ícone ao lado dos campos no painel esquerdo
+7. Salve a busca com um nome descritivo clicando em **Save**
+ 
+---
+ 
+## 8.3 - Dashboards
+ 
+Os Dashboards permitem reunir múltiplas visualizações em uma única tela, criando uma visão consolidada dos dados. É a funcionalidade mais usada no dia a dia para monitoramento e apresentação de resultados.
+ 
+### Criando um dashboard
+ 
+Acesse **Menu → Dashboards → Create dashboard**.
+ 
+Um dashboard é composto por **painéis** — cada painel contém uma visualização, uma tabela, um controle ou qualquer outro elemento. Os painéis podem ser redimensionados e reorganizados livremente.
+ 
+### Tipos de painéis disponíveis
+ 
+- **Lens**: editor visual de gráficos — a forma recomendada de criar visualizações no Kibana 9.x. Suporta barras, linhas, área, pizza, treemap, métrica, gauge, e outros tipos.
+- **ES|QL**: painel com uma query ES|QL diretamente — o resultado é exibido como tabela ou como gráfico.
+- **Mapa**: visualização geoespacial integrada ao Maps.
+- **Markdown**: painel de texto livre com formatação — útil para adicionar títulos, instruções ou links no dashboard.
+- **Saved search**: exibe o resultado de uma busca salva do Discover.
+- **Controles**: filtros interativos (dropdowns, sliders de intervalo) que afetam todos os painéis do dashboard ao mesmo tempo.
+ 
+### Filtros e controles de tempo
+ 
+O seletor de tempo e os filtros aplicados no dashboard afetam todos os painéis simultaneamente. Isso permite que o usuário navegue nos dados de forma interativa sem precisar configurar cada painel individualmente.
+ 
+### Compartilhamento
+ 
+Dashboards podem ser:
+- **Compartilhados via URL**: gera um link direto para o dashboard com os filtros e período de tempo atuais
+- **Exportados como PDF ou PNG**: via **Share → Export** (requer funcionalidade de Reporting habilitada)
+- **Incorporados em páginas externas**: via iframe com o link de embed gerado pelo Kibana
+ 
+### Lab — criando um dashboard básico
+ 
+1. Acesse **Menu → Dashboards → Create dashboard**
+2. Clique em **Add panel → Lens**
+3. No Lens, selecione a Data View, arraste o campo `@timestamp` para o eixo X e um campo numérico (como `system.cpu.total.pct`) para o eixo Y
+4. Selecione o tipo de gráfico **Line**
+5. Clique em **Save and return**
+6. Adicione um segundo painel com **Add panel → Lens**, desta vez crie um gráfico de barras agrupadas por `host.name`
+7. Adicione um painel **Markdown** com um título descritivo
+8. Salve o dashboard com um nome
+ 
+---
+ 
+## 8.4 - Canvas
+ 
+O Canvas é uma ferramenta de criação de apresentações visuais dentro do Kibana. Diferentemente dos Dashboards — que têm um layout fixo em grade —, o Canvas oferece liberdade total de posicionamento, permitindo criar layouts personalizados que combinam dados, texto e elementos gráficos.
+ 
+### Casos de uso
+ 
+- Apresentações executivas com dados em tempo real
+- Relatórios visuais customizados para clientes
+- Painéis de TV/monitor com layout personalizado
+- Infográficos dinâmicos conectados ao Elasticsearch
+ 
+### Como funciona
+ 
+Cada elemento no Canvas é um **workpad** — uma área de trabalho com dimensões configuráveis. Dentro do workpad, você adiciona **elementos**:
+ 
+- **Métricas e números**: exibem valores calculados de agregações
+- **Gráficos**: semelhantes ao Lens, mas com controle total de posicionamento
+- **Imagens e formas**: elementos visuais estáticos para compor o layout
+- **Texto**: blocos de texto livre com formatação
+- **Expressões Canvas**: cada elemento é alimentado por uma expressão em linguagem própria do Canvas, que define de onde os dados vêm e como são transformados
+ 
+### Acesso
+ 
+**Menu → Analytics → Canvas → Create workpad**
+ 
+---
+ 
+## 8.5 - Maps
+ 
+O Maps é a ferramenta de visualização geoespacial do Kibana. Permite criar mapas interativos usando dados do Elasticsearch que contenham campos do tipo `geo_point` ou `geo_shape`.
+ 
+### O que você pode visualizar
+ 
+- **Pontos**: cada documento com coordenadas é representado como um ponto no mapa
+- **Heatmaps**: concentração de pontos em áreas — útil para identificar regiões de alta atividade
+- **Clusters**: agrupa pontos próximos em um único marcador com contagem
+- **Linhas e polígonos**: trajetórias, rotas, regiões geográficas
+- **Camadas de tile**: mapas base de provedores externos (OpenStreetMap, Elastic Maps Service)
+ 
+### Filtros geográficos
+ 
+É possível desenhar um retângulo ou polígono diretamente no mapa para filtrar apenas os documentos dentro daquela área. O filtro é aplicado em tempo real e pode ser propagado para outros painéis de um dashboard.
+ 
+### Acesso
+ 
+**Menu → Analytics → Maps → Create map**
+ 
+---
+ 
+## 8.6 - Machine Learning
+ 
+O módulo de Machine Learning do Kibana permite criar e monitorar jobs de análise automática de dados — sem necessidade de conhecimento avançado em ciência de dados.
+ 
+### Anomaly Detection
+ 
+O caso de uso mais comum. Você define uma métrica a ser monitorada (como número de requisições por minuto, tempo de resposta médio, ou volume de logs de erro) e o Elasticsearch aprende o comportamento normal ao longo do tempo. Quando um valor desvia significativamente do padrão esperado, o job registra uma anomalia com um score de 0 a 100.
+ 
+Exemplos de aplicação:
+- Detectar queda inesperada no número de transações
+- Identificar pico anormal de erros 500 em uma API
+- Alertar sobre comportamento incomum de um usuário em logs de autenticação
+ 
+### Data Frame Analytics
+ 
+Permite aplicar algoritmos de machine learning supervisionados e não supervisionados diretamente nos dados do Elasticsearch:
+ 
+- **Classificação**: prever a categoria de um documento (ex: spam ou não spam)
+- **Regressão**: prever um valor numérico (ex: preço estimado de um imóvel)
+- **Detecção de outliers**: identificar documentos que fogem significativamente dos demais
+ 
+### Acesso
+ 
+**Menu → Analytics → Machine Learning → Anomaly Detection → Create job**
+ 
+> O Machine Learning requer nós com o role `ml` no cluster e está disponível na subscrição Enterprise.
+ 
+---
+ 
+## 8.7 - Dev Tools
+ 
+O Dev Tools é o console interativo do Kibana para executar requisições diretamente contra a API do Elasticsearch. É equivalente ao `curl`, mas com autocomplete, formatação automática de JSON e histórico de comandos.
+ 
+### Console
+ 
+A aba mais usada. Permite executar qualquer operação da API REST do Elasticsearch:
+ 
+```json
+GET /_cluster/health
+ 
+GET /meu-indice/_search
+{
+  "query": {
+    "match_all": {}
+  }
+}
+ 
+PUT /novo-indice
+{
+  "settings": {
+    "number_of_shards": 1
+  }
+}
+```
+ 
+**Atalhos úteis:**
+- `Ctrl + Enter`: executa a query atual
+- `Ctrl + /`: comenta/descomenta a linha
+- Clique na seta verde ao lado da query para executar
+ 
+### Search Profiler
+ 
+Analisa o desempenho de uma query — mostra quanto tempo cada fase da execução levou, quais shards foram consultados e onde está o gargalo. Útil para otimizar queries lentas.
+ 
+### Grok Debugger
+ 
+Testa expressões Grok — as expressões de parsing de texto usadas em Logstash e Ingest Pipelines. Você cola um texto de amostra e a expressão Grok, e o debugger mostra quais campos foram extraídos.
+ 
+### Acesso
+ 
+**Menu → Dev Tools**
+ 
+---
+ 
+## 8.8 - Stack Management
+ 
+O Stack Management é a seção administrativa do Kibana. Reúne todas as configurações e operações de gestão do Elastic Stack em uma única interface.
+ 
+### Index Management
+ 
+Exibe todos os índices do cluster com informações de tamanho, número de documentos, status de saúde e configurações. Permite:
+ 
+- Criar e deletar índices
+- Visualizar e editar mappings e settings
+- Gerenciar index templates e component templates
+- Executar operações como force merge, flush e refresh
+ 
+**Caminho**: Menu → Stack Management → Index Management
+ 
+### Data Views
+ 
+As Data Views (anteriormente chamadas de Index Patterns) definem de quais índices o Kibana vai ler os dados e qual campo representa o tempo. Precisam ser criadas antes de usar o Discover ou criar dashboards.
+ 
+**Caminho**: Menu → Stack Management → Data Views → Create data view
+ 
+**Exemplo**: criar uma Data View para os índices `filebeat-*` com `@timestamp` como campo de tempo.
+ 
+### Index Lifecycle Policies
+ 
+Interface visual para criar e gerenciar ILM policies — abordada em detalhe na Seção 5. Permite configurar as fases hot, warm, cold e delete sem escrever JSON.
+ 
+**Caminho**: Menu → Stack Management → Index Lifecycle Policies
+ 
+### Ingest Pipelines
+ 
+Interface para criar, testar e gerenciar Ingest Pipelines — abordada na Seção 7.
+ 
+**Caminho**: Menu → Stack Management → Ingest Pipelines
+ 
+### Logstash Pipelines
+ 
+Interface para criar e gerenciar pipelines do Logstash via Centralized Pipeline Management — abordada na Seção 7.
+ 
+**Caminho**: Menu → Stack Management → Logstash Pipelines
+ 
+### Spaces
+ 
+Spaces são ambientes isolados dentro do Kibana. Cada space tem seus próprios dashboards, Data Views, configurações e permissões. É útil para separar ambientes de equipes diferentes (ex: time de segurança, time de observabilidade) ou projetos distintos dentro da mesma instalação do Kibana.
+ 
+- Cada usuário pode ter acesso a um ou mais spaces
+- É possível copiar objetos entre spaces
+- O logo e as cores do Kibana podem ser customizados por space
+ 
+**Caminho**: Menu → Stack Management → Spaces
+ 
+### Roles e Users
+ 
+A gestão de controle de acesso do Elastic Stack é feita pelo Kibana via Roles e Users.
+ 
+**Roles** definem o que um usuário pode fazer:
+- Acesso a índices específicos (leitura, escrita, criação, deleção)
+- Acesso a funcionalidades do Kibana (Discover, Dashboards, Stack Management etc.)
+- Acesso restrito a um ou mais Spaces
+ 
+**Users** são as contas de acesso ao Kibana e ao Elasticsearch. Cada usuário recebe uma ou mais roles que definem suas permissões.
+ 
+> Autenticação via LDAP, SAML e OpenID Connect também é suportada, permitindo integração com provedores de identidade corporativos.
+ 
+**Caminho**: Menu → Stack Management → Security → Roles / Users
+ 
+### Lab — criando um usuário com acesso restrito
+ 
+1. Acesse **Menu → Stack Management → Security → Roles → Create role**
+2. Defina um nome para a role (ex: `role_readonly_filebeat`)
+3. Em **Index privileges**, adicione o padrão `filebeat-*` e marque apenas `read` e `view_index_metadata`
+4. Em **Kibana privileges**, selecione o Space `Default` e marque `Read` para **Discover** e **Dashboard**
+5. Salve a role
+6. Acesse **Stack Management → Security → Users → Create user**
+7. Preencha nome, senha e associe a role criada
+8. Em uma aba anônima, acesse o Kibana com o novo usuário e verifique que ele consegue ver o Discover mas não consegue acessar o Stack Management
+ 
+---
+ 
+## 8.9 - Monitoring
+ 
+O Kibana exibe o estado de saúde de toda a stack em tempo real através da seção de Monitoring.
+ 
+**Caminho**: Menu → Stack Management → Stack Monitoring
+ 
+O que você pode monitorar:
+ 
+| Componente | Métricas disponíveis |
+|------------|---------------------|
+| **Elasticsearch** | Saúde do cluster, uso de CPU e memória por node, tamanho dos índices, throughput de indexação e busca, estado dos shards |
+| **Kibana** | Tempo de resposta, requisições por segundo, uso de memória |
+| **Logstash** | Eventos processados por pipeline, taxa de erros, uso de memória |
+| **Beats** | Status de cada instância, eventos enviados |
+ 
+> Na versão 9.x, o Elastic Agent é o método recomendado para coletar métricas de monitoramento da stack — substituindo o monitoramento interno legado (que usava `xpack.monitoring`).
+ 
+---
+ 
+## 8.10 - Alertas e Regras
+ 
+O Kibana possui um sistema nativo de alertas baseado em **Rules** — condições que são verificadas periodicamente e disparam **Actions** quando a condição é atendida.
+ 
+**Caminho**: Menu → Stack Management → Rules → Create rule
+ 
+### Tipos de regras disponíveis
+ 
+- **Threshold**: alerta quando um valor ultrapassa um limite — ex: CPU média acima de 80% por 5 minutos
+- **Anomaly detection**: alerta baseado em jobs de Machine Learning
+- **Elasticsearch query**: alerta quando uma query retorna um número de documentos acima ou abaixo de um limite
+- **Log threshold**: alerta sobre volume de logs que correspondem a um padrão
+- **Uptime / Synthetics**: alerta quando um serviço fica indisponível
+ 
+### Actions
+ 
+Quando uma rule dispara, ela pode executar actions:
+ 
+- Enviar e-mail
+- Enviar mensagem no Slack ou Teams
+- Criar um webhook HTTP
+- Abrir um case no Elastic Security
+- Executar um índice no Elasticsearch
+ 
+> O Watcher — sistema de alertas baseado em API JSON — também continua disponível no 9.x e é abordado na Seção 9 (Administração e Segurança).
