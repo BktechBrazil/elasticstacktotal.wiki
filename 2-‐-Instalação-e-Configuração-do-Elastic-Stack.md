@@ -1,200 +1,280 @@
-### 2.1. Introdução ao Elasticsearch
-
-O Elasticsearch é um motor de busca e análise distribuído, baseado em Lucene, projetado para lidar com uma grande variedade de tipos de dados e formatos. É um componente central do Elastic Stack, atuando como a espinha dorsal para armazenamento, pesquisa e análise de dados.
-
-**Funcionalidade Chave:**
-- **Pesquisa e Análise de Dados:** O Elasticsearch permite realizar buscas complexas e oferece recursos analíticos poderosos em tempo real, essenciais para interpretar grandes volumes de dados.
-- **Distribuído por Natureza:** Projetado para operar em um ambiente distribuído, oferece alta disponibilidade e capacidade de escalonar horizontalmente, ajustando-se à crescente quantidade de dados e tráfego.
-- **Schema-Free:** Utiliza um formato JSON para os dados, permitindo flexibilidade na indexação de diferentes tipos de dados sem a necessidade de um esquema pré-definido.
-
-
-### 2.2. Arquitetura do Elasticsearch
-
-A arquitetura do Elasticsearch é projetada para ser altamente escalável e resiliente. Vamos explorar os principais componentes que compõem um cluster do Elasticsearch, incluindo shards, réplicas e tipos de nodes.
-
+## 2.1 - Introdução ao Elasticsearch
+ 
+O Elasticsearch é um mecanismo de busca e análise distribuído, construído sobre o Apache Lucene 10 (a partir da versão 9.x). É o componente central do Elastic Stack e serve como base para armazenamento, pesquisa e análise de dados em escala.
+ 
+Três características definem o Elasticsearch:
+ 
+- **Busca e análise em tempo real**: permite realizar buscas complexas e agregar resultados sobre grandes volumes de dados, com respostas em milissegundos.
+- **Distribuído por natureza**: projetado desde o início para funcionar em múltiplos servidores ao mesmo tempo, distribuindo dados e consultas automaticamente entre os nodes do cluster.
+- **Schema dinâmico**: armazena dados no formato JSON sem exigir uma estrutura rígida pré-definida. O Elasticsearch detecta os tipos de campo automaticamente ao indexar o primeiro documento.
+ 
+---
+ 
+## 2.2 - Arquitetura do Elasticsearch
+ 
+A arquitetura do Elasticsearch é construída em torno de alguns conceitos fundamentais. Entendê-los é essencial antes de instalar e operar qualquer cluster.
+ 
 ![Cluster Elasticsearch e seus componentes](https://www.baeldung.com/wp-content/uploads/2023/04/elasticsearch_shards_setup1.png)
-
-#### **2.2.1. Cluster**
-- **Definição:** Um cluster é uma coleção de um ou mais nodes (servidores) que juntos armazenam seus dados e fornecem recursos de indexação e pesquisa.
-- **Cluster ID:** Cada cluster é identificado por um nome único, que é importante para a comunicação entre os nodes.
-
-#### **2.2.2. Node**
-- **Definição:** Um node é um único servidor que faz parte do cluster e participa do armazenamento de dados, pesquisa, e outras operações essenciais.
-- **Tipos de Nodes:**
-  - **Master Node:** Responsável pela gestão do cluster, como a criação ou deleção de índices e a adição ou remoção de nodes.
-  - **Data Node:** Armazena dados e executa operações relacionadas a dados, como pesquisas e agregações.
-  - **Ingest Node:** Utilizado para pré-processamento de dados antes de serem indexados.
-  - **Coordination Node:** Encaminha operações para os nodes apropriados.
-
-#### **2.2.3. Índice**
-- **Definição:** Um índice é uma coleção de documentos que têm características semelhantes. É identificado por um nome único.
-- **Funcionalidade:** O índice é a unidade de armazenamento e pesquisa no Elasticsearch.
-
-#### **2.2.4. Shards e Réplicas**
-- **Shard:**
-  - **Definição:** Um shard é uma subdivisão de um índice. Cada índice pode ser dividido em múltiplos shards.
-  - **Propósito:** Isso permite a distribuição de dados e a realização de operações de forma paralela em diferentes nodes, melhorando o desempenho e a escalabilidade.
-- **Réplica:**
-  - **Definição:** Cada shard pode ter zero ou mais cópias chamadas réplicas.
-  - **Propósito:** Réplicas fornecem redundância de dados, o que aumenta a resiliência do sistema e permite consultas paralelas, melhorando a capacidade de leitura.
-
-#### **2.2.5. Balanceamento de Carga e Resiliência**
-- **Distribuição Automática de Shards:** O Elasticsearch distribui automaticamente shards e réplicas pelos nodes do cluster, balanceando a carga e otimizando o uso de recursos.
-- **Recuperação de Falhas:** Em caso de falha de um node, as réplicas nos outros nodes garantem que não haja perda de dados e que o sistema continue operando normalmente.
-
-#### **2.2.6. Escalabilidade e Desempenho**
-- **Escalabilidade Horizontal:** Adicionar mais nodes ao cluster permite que o Elasticsearch redistribua automaticamente shards e réplicas, aumentando a capacidade e o desempenho.
-- **Pesquisa Distribuída:** As consultas são executadas em paralelo nos shards relevantes, resultando em respostas rápidas, mesmo com grandes volumes de dados.
-
-#### **Analogia de um Índice Elasticsearch e Banco de Dados Relacional**
-
-| **Banco de Dados Relacional** | **Elasticsearch** |
-|:-----------------------------:|:-----------------:|
-| Banco de Dados               | Índice           |
-| Tabela                       | Tipo             |
-| Linha                        | Documento        |
-| Coluna                       | Campo            |
-
-Explicações sobre a tabela:
-
-- **Banco de Dados vs Índice**: No Elasticsearch, um índice é como um 'banco de dados' em um sistema de banco de dados relacional. Os índices permitem que você divida seus documentos em grupos distintos.
-
-- **Tabela vs Tipo**: Anteriormente, no Elasticsearch, um 'tipo' era como uma 'tabela' em um banco de dados relacional. No entanto, a partir do Elasticsearch 6.0, os tipos estão em processo de desativação e todos os novos índices poderão conter apenas um tipo.
-
-- **Linha vs Documento**: No Elasticsearch, um 'documento' é como uma 'linha' em uma tabela de banco de dados relacional. Cada documento possui um conjunto único de campos e cada campo representa um dado específico naquele documento.
-
-- **Coluna vs Campo**: No Elasticsearch, um 'campo' é como uma 'coluna' em uma tabela de banco de dados relacional. Cada campo representa um tipo específico de dado, como texto, data, número etc., que é usado para indexar os documentos de maneira eficiente.
-
-### 2.3. Instalação e Configuração do Elasticsearch
-
-#### Instalação do Elasticsearch com Segurança e TLS
-
-**Sistema Operacional:**
-
-* Linux (Ubuntu 20.04 LTS utilizado como exemplo)
-
-**Requisitos:**
-
-* Espaço livre em disco de acordo com o tamanho da heap size e volume de dados a serem armazenados
-
-As versões 8 do elasticsearch oferece a configuração de segurança de forma automática, ou seja, basta apenas descompactar o elasticsearch e iniciá-lo que ele irá realizar as seguintes configurações automáticas:
-
-* Certificados e chaves para TLS são gerados para as camadas de transport e HTTP.
-* As configurações de TLS são gravadas no arquivo elasticsearch.yml.
-* Uma senha é gerada para o usuário elastic.
-* Um token é gerado para o Kibana.
-
-Vamos então iniciar nossa instância elasticsearch usando esse método:
-
-#### **Ajustando o sistema operacional**
+ 
+### 2.2.1 - Cluster
+ 
+Um cluster é um conjunto de um ou mais nodes (servidores) que trabalham juntos para armazenar dados e processar operações de busca e indexação. Todo cluster tem um nome único, definido pelo parâmetro `cluster.name` no arquivo `elasticsearch.yml`. Nodes só se juntam a um cluster se compartilharem o mesmo nome.
+ 
+### 2.2.2 - Node e tipos de node
+ 
+Um node é um único servidor que faz parte do cluster. Cada node pode desempenhar um ou mais papéis (roles), definidos pelo parâmetro `node.roles` no `elasticsearch.yml`. Os principais roles no Elasticsearch 9.x são:
+ 
+| Role | O que faz |
+|------|-----------|
+| `master` | Gerencia o estado do cluster: criação e exclusão de índices, adição e remoção de nodes, alocação de shards |
+| `data` | Armazena dados e executa operações de busca e agregação |
+| `data_hot` / `data_warm` / `data_cold` / `data_frozen` | Roles especializados para data tiers (ILM) |
+| `ingest` | Executa pipelines de ingestão para transformar documentos antes de indexá-los |
+| `ml` | Executa jobs de Machine Learning |
+| `remote_cluster_client` | Permite participar de operações de busca entre clusters |
+| `coordinating` (implícito) | Recebe requisições, distribui entre os nodes e consolida os resultados. Todo node atua como coordenador por padrão |
+ 
+> Em ambientes de laboratório e desenvolvimento, é comum usar nodes com todos os roles ativos (configuração padrão). Em produção, recomenda-se separar os roles para isolar a carga de trabalho.
+ 
+### 2.2.3 - Índice
+ 
+Um índice é uma coleção de documentos com características semelhantes. É identificado por um nome em letras minúsculas e é a unidade principal de armazenamento e pesquisa no Elasticsearch. Um cluster pode ter quantos índices forem necessários.
+ 
+### 2.2.4 - Shards e réplicas
+ 
+**Shard**: cada índice é dividido em um ou mais fragmentos chamados shards. Cada shard é uma instância independente do Lucene e pode ser armazenado em nodes diferentes do cluster. Isso permite distribuir tanto o volume de dados quanto o processamento das consultas entre múltiplos nodes.
+ 
+**Réplica**: cada shard primário pode ter uma ou mais cópias em outros nodes, chamadas réplicas. As réplicas cumprem duas funções: garantem que os dados continuem acessíveis se um node falhar, e participam das operações de busca, aumentando o throughput de leitura.
+ 
+### 2.2.5 - Balanceamento e resiliência
+ 
+O Elasticsearch distribui shards e réplicas automaticamente entre os nodes disponíveis, equilibrando o uso de disco e memória. Quando um node falha, o cluster promove automaticamente as réplicas dos shards afetados a primários e redistribui os dados para restaurar o nível de replicação configurado — sem intervenção manual.
+ 
+### 2.2.6 - Escalabilidade
+ 
+Para aumentar a capacidade do cluster, basta adicionar novos nodes. O Elasticsearch redistribui os shards automaticamente, sem necessidade de parar o serviço ou reindexar os dados.
+ 
+---
+ 
+### Analogia entre Elasticsearch e banco de dados relacional
+ 
+Para quem vem de bancos de dados relacionais, esta tabela ajuda a criar uma referência inicial. As analogias não são perfeitas — o Elasticsearch tem um modelo de dados bem diferente — mas servem como ponto de partida:
+ 
+| Banco de dados relacional | Elasticsearch |
+|:-------------------------:|:-------------:|
+| Banco de dados | Índice |
+| Tabela | ~~Tipo~~ (removido) |
+| Linha | Documento |
+| Coluna | Campo (field) |
+ 
+**Sobre o conceito de "tipo"**: nas versões antigas do Elasticsearch (até a 6.x), um índice podia conter múltiplos "tipos", que funcionavam de forma parecida com tabelas. Esse conceito foi depreciado na versão 7.x e **removido completamente a partir da versão 8.0**. No Elasticsearch 9.x, cada índice comporta apenas um tipo de documento. A analogia mais próxima hoje é: um índice equivale a uma tabela, e o cluster equivale ao banco de dados.
+ 
+A diferença mais importante do modelo relacional é que o Elasticsearch **não usa JOINs** entre índices. Em vez de normalizar os dados em múltiplas tabelas, a prática recomendada é desnormalizar — armazenar em um único documento todas as informações que serão consultadas juntas.
+ 
+---
+ 
+## 2.3 - Instalação e configuração do Elasticsearch 9.4.0
+ 
+### Visão geral da instalação
+ 
+A partir da versão 8.x, o Elasticsearch ativa a segurança automaticamente na primeira inicialização, sem nenhuma configuração adicional. Ao subir pela primeira vez, o processo realiza automaticamente:
+ 
+- Geração de certificados TLS para as camadas de transport e HTTP
+- Gravação das configurações de TLS no `elasticsearch.yml`
+- Geração de uma senha aleatória para o usuário `elastic`
+- Geração de um enrollment token para o Kibana (válido por 30 minutos)
+ 
+Tudo isso aparece impresso no terminal na primeira inicialização. **Guarde a senha gerada** — ela é exibida apenas uma vez. Se perder, é possível redefinir com `elasticsearch-reset-password`.
+ 
+### Sistema operacional utilizado no lab
+ 
+- Linux Ubuntu 22.04 LTS ou 24.04 LTS
+ 
+### Requisitos mínimos para o lab
+ 
+- 4 GB de RAM disponível (1 GB por instância + sistema operacional)
+- 10 GB de espaço em disco livre
+- Acesso à internet para download dos pacotes
+ 
+---
+ 
+### Ajustando o sistema operacional
+ 
+Antes de instalar o Elasticsearch, é necessário ajustar três parâmetros do Linux. Execute os comandos abaixo como root:
+ 
 ```bash
 sudo -i
+ 
+# Cria o usuário elastic com home em /opt/elastic
 useradd -d /opt/elastic -m elastic
-chown elastic.elastic /opt/elastic -R
+ 
+# Ajusta os limites de arquivos abertos para o usuário elastic
 echo "elastic - nofile 65536" >> /etc/security/limits.conf
+ 
+# Desativa o uso de swap (o ES tem desempenho muito ruim com swap ativo)
 echo "vm.swappiness = 1" >> /etc/sysctl.conf
+ 
+# Aumenta o limite de áreas de memória mapeada (exigido pelo Lucene)
 echo "vm.max_map_count = 262144" >> /etc/sysctl.conf
-swapoff -a
+ 
+# Aplica as configurações de sysctl sem reiniciar
 sysctl -p
-``` 
-
-#### **Baixando o binário da instalação do Elasticsearch**
-
+ 
+# Desativa o swap imediatamente (até o próximo reboot)
+swapoff -a
+```
+ 
+> Para tornar o `swapoff` permanente após reboot, edite o `/etc/fstab` e comente a linha que referencia a partição ou arquivo de swap.
+ 
+---
+ 
+### Baixando e extraindo o Elasticsearch 9.4.0
+ 
 ```bash
 su - elastic
 cd /opt/elastic
-wget https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-8.12.1-linux-x86_64.tar.gz
-tar zxfv elasticsearch-8.12.1-linux-x86_64.tar.gz 
-mv elasticsearch-8.12.1 elastic-instancia1 
-mkdir elastic-instancia1/config/certs
+ 
+wget https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.4.0-linux-x86_64.tar.gz
+tar zxfv elasticsearch-9.4.0-linux-x86_64.tar.gz
+mv elasticsearch-9.4.0 elastic-node1
 ```
-
-#### **Configurando o Elasticsearch em modo automático**
-
+ 
+> O diretório `elastic-node1` será o `$ES_HOME` da primeira instância. Os certificados TLS serão gerados automaticamente dentro de `elastic-node1/config/certs/` na primeira inicialização — **não é necessário criar esse diretório manualmente**.
+ 
+---
+ 
+### Configurando o elasticsearch.yml da instância 1
+ 
 ```bash
-su - elastic
-cd /opt/elastic/elastic-instancia1
-vi config/elasticsearch.yml
-
-cluster.name: cluster-vinicius
+vi /opt/elastic/elastic-node1/config/elasticsearch.yml
+```
+ 
+Adicione as seguintes linhas ao arquivo:
+ 
+```yaml
+cluster.name: cluster-lab
 node.name: node1
 ```
-
-#### **Ajustando a Memória Heap do Elasticsearch**
-
+ 
+> Mantenha o restante do arquivo como está. As configurações de TLS e segurança serão adicionadas automaticamente pelo processo de autoconfiguration na primeira inicialização.
+ 
+---
+ 
+### Ajustando a heap do Elasticsearch
+ 
+A heap é a memória alocada para a JVM. A regra geral é: no máximo 50% da RAM disponível, e nunca mais de 30 GB. Para o lab, 1 GB por instância é suficiente.
+ 
 ```bash
-cd /opt/elastic/elastic-instancia1
-vi config/jvm.options.d/lab.options
-
+vi /opt/elastic/elastic-node1/config/jvm.options.d/lab.options
+```
+ 
+Conteúdo do arquivo:
+ 
+```
 -Xms1g
 -Xmx1g
 ```
-
-#### **Iniciando a instancia Elasticsearch**
-
+ 
+> **Importante**: os valores de `-Xms` (heap inicial) e `-Xmx` (heap máxima) devem ser sempre iguais. Se forem diferentes, a JVM pode redimensionar o heap em runtime, causando pausas perceptíveis.
+ 
+---
+ 
+### Iniciando a instância 1
+ 
 ```bash
-cd /opt/elastic/elastic-instancia1
+cd /opt/elastic/elastic-node1
 ./bin/elasticsearch -p pid -d
 ```
-
-Após a instalação o seguinte resultado é exibido: 
-
+ 
+- `-p pid`: salva o PID do processo no arquivo `pid`, facilitando o encerramento posterior
+- `-d`: inicia em modo daemon (background)
+ 
+Aguarde alguns segundos e verifique o log para confirmar que o cluster subiu:
+ 
 ```bash
---------------------------- Security autoconfiguration information ------------------------------
-
-Authentication and authorization are enabled.
-TLS for the transport and HTTP layers is enabled and configured.
-
-The generated password for the elastic built-in superuser is : G9nWw7MUdcRpPTUM_so+
-
-If this node should join an existing cluster, you can reconfigure this with
-'/usr/share/elasticsearch/bin/elasticsearch-reconfigure-node --enrollment-token <token-here>'
-after creating an enrollment token on your existing cluster.
-
-You can complete the following actions at any time:
-
-Reset the password of the elastic built-in superuser with
-'/usr/share/elasticsearch/bin/elasticsearch-reset-password -u elastic'.
-
-Generate an enrollment token for Kibana instances with
- '/usr/share/elasticsearch/bin/elasticsearch-create-enrollment-token -s kibana'.
-
-Generate an enrollment token for Elasticsearch nodes with
-'/usr/share/elasticsearch/bin/elasticsearch-create-enrollment-token -s node'.
-
--------------------------------------------------------------------------------------------------
-
-#### **Alterando a senha do usuário Elastic**
-
+tail -f /opt/elastic/elastic-node1/logs/cluster-lab.log
+```
+ 
+Na primeira inicialização, a saída do terminal (ou do log) exibirá algo semelhante a:
+ 
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅  Elasticsearch security features have been automatically configured!
+✅  Authentication is enabled and cluster connections are encrypted.
+ 
+ℹ️  Password for the elastic user (reset with `bin/elasticsearch-reset-password -u elastic`):
+  oRPYoJONxxx...
+ 
+ℹ️  HTTP CA certificate SHA-256 fingerprint:
+  a8eca1b3...
+ 
+ℹ️  Configure Kibana to use this cluster:
+• Run Kibana and click the configuration link in the terminal when Kibana first starts.
+• Copy the following enrollment token and paste it into Kibana in your browser:
+ 
+  eyJ2ZXIiOiI4...
+ 
+ℹ️  Configure other nodes to join this cluster:
+• On this node: bin/elasticsearch-create-enrollment-token -s node
+ 
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+ 
+**Anote a senha do usuário `elastic` e o enrollment token do Kibana.** O token tem validade de 30 minutos.
+ 
+---
+ 
+### Redefinindo a senha do usuário elastic (opcional)
+ 
+Se preferir definir uma senha própria em vez de usar a gerada automaticamente:
+ 
 ```bash
-cd /opt/elastic/elastic-instancia1
+cd /opt/elastic/elastic-node1
 ./bin/elasticsearch-reset-password -i -u elastic
-
-This tool will reset the password of the [elastic] user.
-You will be prompted to enter the password.
-Please confirm that you would like to continue [y/N]y
-informe a senha 123456
 ```
-
-#### **Instalando o Kibana**
-
+ 
+O flag `-i` habilita o modo interativo, onde você digita a nova senha.
+ 
+---
+ 
+### Verificando se o node 1 está respondendo
+ 
 ```bash
-su - elastic 
-cd /opt/elastic/
-wget https://artifacts.elastic.co/downloads/kibana/kibana-8.12.1-linux-x86_64.tar.gz 
-tar zxfv kibana-8.12.1-linux-x86_64.tar.gz
-mv kibana-8.12.1 kibana
-cd kibana 
+curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
+     -u elastic \
+     https://localhost:9200
 ```
-
-#### **Configurando o Kibana**
-
+ 
+O Elasticsearch solicitará a senha do usuário `elastic`. A resposta esperada é um JSON com informações do cluster, incluindo `"tagline": "You Know, for Search"`.
+ 
+---
+ 
+### Instalando o Kibana 9.4.0
+ 
+```bash
+su - elastic
+cd /opt/elastic
+ 
+wget https://artifacts.elastic.co/downloads/kibana/kibana-9.4.0-linux-x86_64.tar.gz
+tar zxfv kibana-9.4.0-linux-x86_64.tar.gz
+mv kibana-9.4.0 kibana
+```
+ 
+---
+ 
+### Configurando o kibana.yml
+ 
 ```bash
 vi /opt/elastic/kibana/config/kibana.yml
-
+```
+ 
+Adicione as seguintes linhas:
+ 
+```yaml
+# Permite conexões de qualquer endereço (necessário para acesso via navegador externo)
 server.host: "0.0.0.0"
-
-# Configurando o nível de log e sua saida
+ 
+# Configuração de log
 logging.root.level: info
 logging.appenders.default:
   type: file
@@ -202,301 +282,263 @@ logging.appenders.default:
   layout:
     type: json
 ```
-
-#### **Gerando o token para configuração do Kibana**
-Vamos gerar um novo token para que a kibana possa conectar no cluster. Para isso, vamos gerar o token na instância 1 conforme comandos abaixo:
-
+ 
+> As configurações de conexão com o Elasticsearch (URL, certificados e credenciais) **não precisam ser adicionadas manualmente**. O processo de enrollment via token cuida de tudo automaticamente.
+ 
+---
+ 
+### Gerando o enrollment token para o Kibana
+ 
+O token gerado na primeira inicialização do Elasticsearch tem validade de 30 minutos. Se já tiver expirado, gere um novo:
+ 
 ```bash
-su - elastic
-cd /opt/elastic/elastic-instancia1
+cd /opt/elastic/elastic-node1
 ./bin/elasticsearch-create-enrollment-token -s kibana
 ```
-Guarde o token gerado pois iremos utiliza-lo em breve! 
-
-#### **Iniciando o Kibana**
-
+ 
+Salve o token gerado — ele será usado na próxima etapa.
+ 
+---
+ 
+### Iniciando o Kibana e concluindo a configuração
+ 
+Inicie o Kibana em primeiro plano para acompanhar o processo:
+ 
 ```bash
-su - elastic
 cd /opt/elastic/kibana
 ./bin/kibana
 ```
-Observação: No console o Kibana exibirá uma url. Abra seu navegador e acessa a url informada conforme exemplo abaixo: 
-![](https://github.com/tornis/elastic-observability/blob/main/kibana_token.png)
-
-#### **Inserindo token no Kibana**
-
-A seguinte tela é exibida. Informe o token fornecido pelo elasticsearch para o ingresso do kibana conforme exemplo e depois clique no botão "Configure Elastic". Agora o Kibana solicita um token de validação para que a configuração possa iniciar. Esse token está na tela de start do Kibana
-
-![](https://github.com/tornis/elastic-observability/blob/main/kibana_token2.png)
-
-Observação: Algumas instalações podem solicitar um novo token pós fornecimento do token. Esse token de 6 caracteres está localizado no console quando vc iniciou o Kibana  
-
-#### **Iniciando o Kibana em background**
-
+ 
+O console exibirá uma mensagem com uma URL e um código de verificação de 6 dígitos, similar a:
+ 
+```
+i Kibana has not been configured.
+ 
+Go to http://0.0.0.0:5601/?code=123456 to get started.
+```
+ 
+Abra a URL no navegador. O Kibana pedirá o enrollment token gerado no passo anterior. Cole o token e clique em **Configure Elastic**. Em seguida, insira o código de 6 dígitos exibido no console para confirmar a conexão.
+ 
+Após concluir, faça login com o usuário `elastic` e a senha definida anteriormente.
+ 
+---
+ 
+### Iniciando o Kibana em background
+ 
+Após a configuração inicial, você pode iniciar o Kibana em background:
+ 
 ```bash
-su - elastic
 cd /opt/elastic/kibana
 ./bin/kibana &
 ```
-
-#### **Parando o Kibana**
+ 
+Para parar o Kibana:
+ 
 ```bash
-su - elastic
-cd /opt/elastic/kibana
-kill -9 $(ps aux | grep node | grep cli/dist | cut -d " " -f 4)
+kill $(cat /opt/elastic/kibana/config/pid)
 ```
-
-#### **Instalando a Instância 2 do Elastisearch**
-Vamos gerar um novo token para que a instância 2 possa ingressar no cluster. Para isso, vamos gerar o token na instância 1 conforme comandos abaixo:
-
+ 
+Se o arquivo de PID não estiver configurado, use:
+ 
+```bash
+pkill -f "node/bin/node.*kibana"
+```
+ 
+---
+ 
+### Adicionando o node 2 ao cluster
+ 
+Com o cluster de um node funcionando, vamos adicionar mais dois nodes na mesma máquina. Como as instâncias compartilham o mesmo host, cada uma precisa usar portas HTTP e de transport diferentes.
+ 
+**Passo 1 — Gerar o enrollment token para node:**
+ 
 ```bash
 su - elastic
-cd /opt/elastic/elastic-instancia1
+cd /opt/elastic/elastic-node1
 ./bin/elasticsearch-create-enrollment-token -s node
 ```
-Salve o Token
-
+ 
+Salve o token gerado.
+ 
+**Passo 2 — Extrair e renomear o diretório do node 2:**
+ 
 ```bash
 cd /opt/elastic
-tar zxfv elasticsearch-8.12.1-linux-x86_64.tar.gz
-mv elasticsearch-8.12.1 elastic-instancia2
+tar zxfv elasticsearch-9.4.0-linux-x86_64.tar.gz
+mv elasticsearch-9.4.0 elastic-node2
 ```
-
-#### **Configurando a Instância 2 do Elastisearch**
-Vamos agora ajustar os seguintes parâmetros do arquivo elasticsearch.yml na instância 2. Para isso siga o modelo abaixo:
-
+ 
+**Passo 3 — Configurar o elasticsearch.yml do node 2:**
+ 
 ```bash
-cd /opt/elastic/elastic-instancia2
-vi config/elasticsearch.yml
-
-cluster.name: cluster-vinicius
+vi /opt/elastic/elastic-node2/config/elasticsearch.yml
+```
+ 
+Adicione as seguintes linhas:
+ 
+```yaml
+cluster.name: cluster-lab
 node.name: node2
 http.port: 9201
 transport.port: 9301
 ```
-
-#### **Configurando Heap da Instância 2 do Elastisearch**
-Crie o arquivo lab.options e adicione os valores de Xmx e Xms conforme exemplo abaixo: 
+ 
+> As configurações de segurança, certificados e discovery serão preenchidas automaticamente pelo processo de enrollment.
+ 
+**Passo 4 — Configurar a heap do node 2:**
+ 
 ```bash
-cd /opt/elastic/elastic-instancia2
-vi config/jvm.options.d/lab.options
-
+vi /opt/elastic/elastic-node2/config/jvm.options.d/lab.options
+```
+ 
+```
 -Xms1g
 -Xmx1g
 ```
-Salve o arquivo e vamos iniciar a nossa instância 2.
-
-#### **Iniciando a Instância 2 do Elastisearch**
-
+ 
+**Passo 5 — Iniciar o node 2 com o enrollment token:**
+ 
 ```bash
-cd /opt/elastic/elastic-instancia2
-./bin/elasticsearch -p pid -d --enrollment-token <coloque o token aqui>
+cd /opt/elastic/elastic-node2
+./bin/elasticsearch -p pid -d --enrollment-token <cole o token aqui>
 ```
-
-#### **Instalando a Instância 3 do Elastisearch**
-Vamos gerar um novo token para que a instância 3 possa ingressar no cluster. Para isso, vamos gerar o token na instância 1 conforme comandos abaixo:
-
+ 
+O enrollment token instrui o node 2 a buscar as configurações de segurança e certificados do node 1 automaticamente. O `elasticsearch.yml` do node 2 será atualizado com as informações de `discovery.seed_hosts` e `cluster.initial_master_nodes` sem intervenção manual.
+ 
+---
+ 
+### Adicionando o node 3 ao cluster
+ 
+Repita o mesmo processo para o node 3, gerando um novo token a cada vez (tokens são de uso único).
+ 
+**Passo 1 — Gerar novo enrollment token:**
+ 
 ```bash
-su - elastic
-cd /opt/elastic/elastic-instancia1
+cd /opt/elastic/elastic-node1
 ./bin/elasticsearch-create-enrollment-token -s node
 ```
-Salve o Token
-
+ 
+**Passo 2 — Extrair e renomear:**
+ 
 ```bash
 cd /opt/elastic
-tar zxfv elasticsearch-8.12.1-linux-x86_64.tar.gz
-mv elasticsearch-8.12.1 elastic-instancia3
+tar zxfv elasticsearch-9.4.0-linux-x86_64.tar.gz
+mv elasticsearch-9.4.0 elastic-node3
 ```
-
-#### **Configurando a Instância 3 do Elastisearch**
-Vamos agora ajustar os seguintes parâmetros do arquivo elasticsearch.yml na instância 3. Para isso siga o modelo abaixo:
-
+ 
+**Passo 3 — Configurar o elasticsearch.yml do node 3:**
+ 
 ```bash
-cd /opt/elastic/elastic-instancia3
-vi config/elasticsearch.yml
-
-cluster.name: cluster-vinicius
+vi /opt/elastic/elastic-node3/config/elasticsearch.yml
+```
+ 
+```yaml
+cluster.name: cluster-lab
 node.name: node3
 http.port: 9202
 transport.port: 9302
 ```
-
-#### **Configurando Heap da Instância 3 do Elastisearch**
-Crie o arquivo lab.options e adicione os valores de Xmx e Xms conforme exemplo abaixo: 
+ 
+**Passo 4 — Configurar a heap do node 3:**
+ 
 ```bash
-cd /opt/elastic/elastic-instancia3
-vi config/jvm.options.d/lab.options
-
+vi /opt/elastic/elastic-node3/config/jvm.options.d/lab.options
+```
+ 
+```
 -Xms1g
 -Xmx1g
 ```
-Salve o arquivo e vamos iniciar a nossa instância 3.
-
-#### **Iniciando a Instância 3 do Elastisearch**
-
+ 
+**Passo 5 — Iniciar o node 3:**
+ 
 ```bash
-cd /opt/elastic/elastic-instancia3
-./bin/elasticsearch -p pid -d --enrollment-token <coloque o token aqui>
+cd /opt/elastic/elastic-node3
+./bin/elasticsearch -p pid -d --enrollment-token <cole o token aqui>
 ```
-
-#### **Verificando se todos os nodes estão ativos e funcionas**
-Em qualquer instancia execute o comando abaixo:
-
+ 
+---
+ 
+### Verificando o cluster com 3 nodes
+ 
+Aguarde alguns segundos para os nodes se comunicarem e execute o comando abaixo em qualquer porta ativa:
+ 
 ```bash
-curl -X GET 'https://localhost:9200/_cat/nodes?v' -k -u elastic 
+curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
+     -u elastic \
+     https://localhost:9200/_cat/nodes?v
 ```
-Deverá ser exibido 3 linhas contendo as informações das 3 instancias configuradas 
-
-### 2.4 - Configurando Certificados no Kibana
-
-Para configurar o Kibana com certificados autoassinados, você precisa gerar os certificados usando as ferramentas fornecidas pelo Elasticsearch e, em seguida, configurar o Kibana para usá-los. Abaixo está um guia passo a passo sobre como realizar esse processo.
-
-**Pré-Requisitos
-Como root instalar o Unzip
-
-   ```shell
-   su - root 
-   apt install unzip
-   ```
-
-
-#### Passo 1: Gerar Certificados Autoassinados
-
-O Elasticsearch fornece uma ferramenta chamada `elasticsearch-certutil` para gerar certificados. Você usará esta ferramenta para criar um certificado autoassinado que será utilizado pelo Kibana.
-
-1. Abra o terminal no servidor onde o Elasticsearch está instalado.
-2. Execute o seguinte comando para gerar uma chave de CA e seu certificado:
-
-   ```shell
-   su - elastic 
-   bash
-   cd /opt/elastic/elastic-instancia1
-   ./bin/elasticsearch-certutil ca --days 365 --pem --out /opt/elastic/kibana/config/ca.zip
-   cd /opt/elastic/kibana/config
-   unzip ca.zip
-   ```
-   Esse comando cria um arquivo (`ca.zip`) no diretório `config/kibana/`.
-
-#### Passo 2: Gerar certificado do Kibana
-
-  ```shell
-   cd /opt/elastic/elastic-instancia1
-   ./bin/elasticsearch-certutil cert --ca-key /opt/elastic/kibana/config/ca/ca.key --ca-cert /opt/elastic/kibana/config/ca/ca.crt --dns localhost --ip 127.0.0.1 --days 365 --pem --name kibana --out /opt/elastic/kibana/config/kibana.zip
-   cd /opt/elastic/kibana/config
-   unzip kibana.zip
-   ```
-   Esse comando cria um arquivo (`kibana.zip`) no diretório `config/kibana/`.
-
-
-Após gerar os certificados, você precisa configurar o Kibana para utilizá-los. Faça isso editando o arquivo de configuração `kibana.yml`.
-
-1. Abra o arquivo `config/kibana.yml` no editor de sua preferência.
-2. Adicione ou atualize as seguintes configurações para apontar para os certificados que você acabou de criar:
-
-   ```yaml
-   server.ssl.enabled: true
-   server.ssl.certificate: /opt/elastic/kibana/config/kibana/kibana.crt
-   server.ssl.key: /opt/elastic/kibana/config/kibana/kibana.key
-   ```
-
-3. Salve e feche o arquivo `kibana.yml`.
-
-#### Passo 3: Reiniciar o Kibana
-
-Após ajustar a configuração, você precisa reiniciar o Kibana para aplicar as alterações.
-
-- Se você estiver usando um sistema baseado em systemd, pode usar o seguinte comando:
-
-  ```shell
-  cd /opt/elastic/kibana
-  kill -9 $(ps aux | grep node | grep cli/dist | cut -d " " -f 4)
-  ./bin/kibana &
-  ```
-
-- Se você iniciou o Kibana manualmente, basta parar o processo atual e iniciá-lo novamente.
-
-#### Passo 4: Verificar a Configuração
-
-Após reiniciar o Kibana, acesse-o usando um navegador web e verifique se a conexão está segura, observando o ícone de cadeado na barra de endereço do navegador. Como os certificados são autoassinados, o navegador pode alertar sobre a segurança do certificado, mas você pode prosseguir para acessar o Kibana.
-
-Esses passos garantem que a comunicação entre os usuários e o Kibana seja criptografada, aumentando a segurança do seu ambiente Elastic Stack.
-
-### 2.5 - Ferramentas de Linha de Comando do Elasticsearch
-
-O Elasticsearch oferece várias ferramentas de linha de comando que auxiliam na gestão, manutenção e interação com o cluster. Aqui estão alguns dos principais scripts de linha de comando e suas respectivas funções:
-
-_Observação: Todos os scripts citados estão dentro de do diretório padrão do Elasticsearch em $ES_PATH/bin_ 
-
-#### 1. `elasticsearch`
-
-- **Descrição**: Este é o comando principal para iniciar uma instância do Elasticsearch. Quando executado sem parâmetros, ele inicia o servidor Elasticsearch com a configuração padrão.
-- **Função**: Iniciar o servidor Elasticsearch.
-
-#### 2. `elasticsearch-keystore`
-
-- **Descrição**: Ferramenta utilizada para gerenciar o keystore do Elasticsearch, um arquivo seguro onde são armazenadas configurações sensíveis, como senhas.
-- **Função**: Adicionar, listar ou remover entradas no keystore.
-
-#### 3. `elasticsearch-node`
-
-- **Descrição**: Utilitário para gerenciar aspectos específicos de nós do Elasticsearch. Pode ser usado para tarefas como mudar a alocação de shards ou realizar operações de recuperação em nível de nó.
-- **Função**: Gerenciar operações em nível de nó no cluster Elasticsearch.
-
-#### 4. `elasticsearch-plugin`
-
-- **Descrição**: Comando usado para gerenciar plugins do Elasticsearch. Permite instalar, remover e listar plugins.
-- **Função**: Instalar, remover e listar plugins no Elasticsearch.
-
-#### 5. `elasticsearch-setup-passwords`
-
-- **Descrição**: Script utilizado para configurar senhas para usuários internos do Elasticsearch após a ativação do X-Pack security.
-- **Função**: Configurar senhas de usuários internos de forma interativa ou automática.
-
-#### 6. `elasticsearch-shard`
-
-- **Descrição**: Ferramenta de linha de comando para ajudar na recuperação de shards. Pode ser usada para reparar shards corrompidos ou para remover a alocação de um shard específico.
-- **Função**: Auxiliar na recuperação e reparo de shards.
-
-#### 7. `elasticsearch-sql-cli`
-
-- **Descrição**: Interface de linha de comando que permite a execução de consultas SQL no Elasticsearch, facilitando a interação com os dados de forma mais familiar para quem está acostumado com SQL.
-- **Função**: Executar consultas SQL no Elasticsearch.
-
-#### 8. `elasticsearch-certutil`
-
-- **Descrição**: Ferramenta para facilitar a criação e gestão de certificados SSL/TLS para o Elasticsearch, ajudando na configuração de comunicação segura entre os nós do cluster.
-- **Função**: Gerar e gerenciar certificados SSL/TLS para o cluster.
-
-#### 9. `elasticsearch-migrate`
-
-- **Descrição**: Utilitário para ajudar na migração de configurações entre diferentes versões do Elasticsearch, garantindo a compatibilidade e facilitando upgrades.
-- **Função**: Auxiliar na migração de configurações do Elasticsearch.
-
-#### 10. `elasticsearch-reset-password`
-
-- **Descrição**: Uma ferramenta introduzida em versões mais recentes do Elasticsearch que permite redefinir as senhas de usuários internos do Elasticsearch. É particularmente útil em situações onde a senha de um usuário é perdida ou precisa ser alterada por razões de segurança.
-- **Função**: Redefinir senhas de usuários internos de forma interativa ou automática, oferecendo um método direto para atualizar credenciais sem necessitar acessar o sistema de gerenciamento de usuários completo.
-
-Essas ferramentas de linha de comando são essenciais para a administração e operação eficaz de clusters Elasticsearch, proporcionando uma variedade de funcionalidades para gerenciamento, segurança, manutenção e interação com os dados. 
-
-### 2.6 - API _CAT - Visualizando o Monitoramento e Saúde do Cluster
-
-A API _CAT do Elasticsearch é uma API concisa voltada para a monitorização e obtenção de informações sobre o estado do cluster Elasticsearch de maneira legível para humanos. Ela fornece uma visão geral rápida do desempenho, saúde e estatísticas do cluster, facilitando a identificação de problemas e o monitoramento do estado geral do sistema.
-
-Aqui estão as funções da API _CAT do Elasticsearch apresentadas em formato de tabela, incluindo uma breve descrição e o exemplo de chamada para cada função:
-
-| Função                | Descrição                                                                                   | Exemplo de Chamada           |
-|-----------------------|---------------------------------------------------------------------------------------------|------------------------------|
-| `/_cat/health`        | Fornece uma visão instantânea da saúde do cluster.                                          | `GET /_cat/health?v`         |
-| `/_cat/nodes`         | Exibe informações básicas sobre os nós do cluster.                                          | `GET /_cat/nodes?v`          |
-| `/_cat/indices`       | Lista todos os índices no cluster e fornece informações detalhadas sobre cada um.           | `GET /_cat/indices?v`        |
-| `/_cat/shards`        | Apresenta informações detalhadas sobre os shards de cada índice.                            | `GET /_cat/shards?v`         |
-| `/_cat/master`        | Mostra informações sobre o nó mestre do cluster.                                            | `GET /_cat/master?v`         |
-| `/_cat/allocation`    | Fornece informações sobre a alocação de disco de cada nó.                                   | `GET /_cat/allocation?v`     |
-| `/_cat/count`         | Retorna uma contagem de documentos em um ou mais índices.                                   | `GET /_cat/count/index_name?v`|
-| `/_cat/recovery`      | Exibe informações sobre o processo de recuperação de dados nos índices.                     | `GET /_cat/recovery?v`       |
-| `/_cat/aliases`       | Lista todos os aliases de índice e para quais índices eles apontam.                         | `GET /_cat/aliases?v`        |
-| `/_cat/thread_pool`   | Fornece detalhes sobre os thread pools em cada nó.                                          | `GET /_cat/thread_pool?v`    |
-
-Cada uma dessas funções da API _CAT oferece uma maneira eficiente de monitorar e gerenciar o Elasticsearch, proporcionando insights rápidos sobre diversos aspectos do cluster.
+ 
+A saída deverá listar os três nodes:
+ 
+```
+ip        heap.percent ram.percent cpu load_1m load_5m load_15m node.role  master name
+127.0.0.1           15          72   2    0.10    0.12     0.10 cdfhilmrst *      node1
+127.0.0.1           12          72   1    0.10    0.12     0.10 cdfhilmrst -      node2
+127.0.0.1           11          72   1    0.10    0.12     0.10 cdfhilmrst -      node3
+```
+ 
+O asterisco (`*`) na coluna `master` indica o node eleito como master do cluster.
+ 
+---
+ 
+## 2.4 - Parando e reiniciando os nodes
+ 
+Para parar uma instância individualmente, use o PID salvo durante a inicialização:
+ 
+```bash
+# Parando o node 1
+kill $(cat /opt/elastic/elastic-node1/pid)
+ 
+# Parando o node 2
+kill $(cat /opt/elastic/elastic-node2/pid)
+ 
+# Parando o node 3
+kill $(cat /opt/elastic/elastic-node3/pid)
+```
+ 
+Para reiniciar, basta executar o comando `./bin/elasticsearch -p pid -d` novamente dentro de cada diretório. Após o primeiro enrollment, os nodes reconhecem o cluster automaticamente — não é necessário usar o enrollment token novamente.
+ 
+---
+ 
+## 2.5 - Ferramentas de linha de comando do Elasticsearch
+ 
+Todos os scripts estão no diretório `$ES_HOME/bin/`. Abaixo estão os principais:
+ 
+| Ferramenta | O que faz |
+|------------|-----------|
+| `elasticsearch` | Inicia o servidor Elasticsearch |
+| `elasticsearch-reset-password` | Redefine a senha de um usuário interno (ex: `elastic`, `kibana_system`) |
+| `elasticsearch-create-enrollment-token` | Gera um enrollment token para Kibana (`-s kibana`) ou para novos nodes (`-s node`) |
+| `elasticsearch-reconfigure-node` | Reconfigura um node existente para ingressar em um cluster usando um enrollment token |
+| `elasticsearch-keystore` | Gerencia o keystore — arquivo seguro para armazenar configurações sensíveis como senhas e chaves de API |
+| `elasticsearch-certutil` | Gera e gerencia certificados TLS para o cluster |
+| `elasticsearch-node` | Utilitário para operações de baixo nível em nodes, como recuperação de dados e mudança de alocação de shards |
+| `elasticsearch-plugin` | Instala, remove e lista plugins do Elasticsearch |
+| `elasticsearch-shard` | Auxilia na recuperação de shards corrompidos |
+| `elasticsearch-sql-cli` | Interface de linha de comando para executar consultas SQL no Elasticsearch |
+ 
+> **Nota sobre o `elasticsearch-setup-passwords`**: essa ferramenta existia nas versões 7.x e foi **removida a partir do Elasticsearch 8.0**. No Elasticsearch 9.x, a senha do usuário `elastic` é gerada automaticamente na instalação e pode ser redefinida com `elasticsearch-reset-password`.
+ 
+---
+ 
+## 2.6 - API _cat — monitoramento e saúde do cluster
+ 
+A API `_cat` retorna informações sobre o cluster em um formato legível, pensado para ser lido no terminal — não em JSON. É muito usada no dia a dia para verificações rápidas de saúde e diagnóstico.
+ 
+O parâmetro `?v` adiciona cabeçalhos às colunas. O parâmetro `?help` lista todas as colunas disponíveis para cada endpoint.
+ 
+| Endpoint | O que retorna | Exemplo |
+|----------|---------------|---------|
+| `/_cat/health` | Saúde geral do cluster (green, yellow, red) | `GET /_cat/health?v` |
+| `/_cat/nodes` | Lista de nodes com uso de CPU, memória e heap | `GET /_cat/nodes?v` |
+| `/_cat/indices` | Lista de índices com tamanho, número de documentos e status | `GET /_cat/indices?v` |
+| `/_cat/shards` | Distribuição de shards por node e índice | `GET /_cat/shards?v` |
+| `/_cat/cluster_manager` | Informações sobre o node eleito como cluster manager | `GET /_cat/cluster_manager?v` |
+| `/_cat/allocation` | Espaço em disco usado e disponível por node | `GET /_cat/allocation?v` |
+| `/_cat/count` | Total de documentos em um ou mais índices | `GET /_cat/count/nome-do-indice?v` |
+| `/_cat/recovery` | Status de recuperação de shards após falha ou realocação | `GET /_cat/recovery?v` |
+| `/_cat/aliases` | Aliases configurados e para quais índices apontam | `GET /_cat/aliases?v` |
+| `/_cat/thread_pool` | Estatísticas das thread pools de cada node | `GET /_cat/thread_pool?v` |
+ 
+> **Nota sobre `/_cat/master`**: esse endpoint ainda funciona no Elasticsearch 9.x, mas foi renomeado para `/_cat/cluster_manager` a partir da versão 7.9 para refletir a mudança de terminologia — o node responsável pela gestão do cluster passou a ser chamado de "cluster manager" em vez de "master". Use `/_cat/cluster_manager?v` em novas implementações.
