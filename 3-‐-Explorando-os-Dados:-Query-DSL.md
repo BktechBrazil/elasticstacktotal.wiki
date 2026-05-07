@@ -235,34 +235,7 @@ GET /cadastro_clientes/_search
  
 Para a segunda página com 5 resultados por página, use `from: 5`. Para a terceira, `from: 10`, e assim por diante.
  
-> **Limitação**: a combinação de `from + size` não pode ultrapassar 10.000 por padrão (parâmetro `index.max_result_window`). Para conjuntos maiores, use a API `search_after`, que é mais eficiente para paginação profunda.
- 
-### Paginação com `search_after`
- 
-O `search_after` é a forma recomendada para paginar resultados em grandes volumes. Em vez de usar um offset, ele usa o valor do último documento retornado como cursor para a próxima página. Requer um campo de ordenação consistente:
- 
-```json
-GET /cadastro_clientes/_search
-{
-  "size": 5,
-  "sort": [
-    { "codigo": "asc" }
-  ]
-}
-```
- 
-Na resposta, cada documento terá um campo `sort`. Use o valor `sort` do último documento como `search_after` na próxima requisição:
- 
-```json
-GET /cadastro_clientes/_search
-{
-  "size": 5,
-  "sort": [
-    { "codigo": "asc" }
-  ],
-  "search_after": [5]
-}
-```
+> **Limitação**: a combinação de `from + size` não pode ultrapassar 10.000 por padrão (parâmetro `index.max_result_window`). Para conjuntos maiores que isso, é necessário ajustar esse parâmetro no índice ou adotar outras estratégias de paginação.
  
 ### Ordenação com `sort`
  
