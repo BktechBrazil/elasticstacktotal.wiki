@@ -47,8 +47,8 @@ O Elasticsearch aparece em cenários muito diferentes:
 | 6.x    | 2017 | Simplificação do modelo de dados e melhorias de segurança |
 | 7.x    | 2019 | Segurança básica disponível gratuitamente, melhorias no algoritmo interno de eleição do nó líder do cluster |
 | 8.x    | 2022 | Segurança ativada por padrão em toda instalação nova, suporte nativo a busca vetorial |
-| 9.0    | 2025 | Nova base de busca (Lucene 10), ES\|QL como linguagem de consulta oficial, recursos de IA mais avançados |
-| 9.4    | 2026 | Versão atual. Melhorias em automação, suporte a Prometheus e novidades em ES\|QL |
+| 9.0    | 2025 | Migração para Lucene 10, recursos de IA mais avançados, busca semântica como funcionalidade nativa |
+| 9.4    | 2026 | Versão atual. Melhorias em automação e suporte a Prometheus |
  
 > **Referência oficial**: [elastic.co/docs/release-notes](https://www.elastic.co/docs/release-notes)
  
@@ -57,7 +57,6 @@ O Elasticsearch aparece em cenários muito diferentes:
 Para quem já conhecia versões anteriores, os pontos mais importantes da versão 9.x são:
  
 - **Segurança já vinha ativada por padrão desde o 8.0**, e isso continua no 9.x. Em instalações novas, o cluster já sobe com autenticação e comunicação criptografada configuradas automaticamente.
-- **ES|QL**: nova linguagem de consulta do Elasticsearch, mais simples e intuitiva do que a Query DSL tradicional. Abordada na Seção 3.
 - **Busca semântica**: capacidade de encontrar documentos por significado, não apenas por palavras exatas. Útil em aplicações de inteligência artificial.
 - **Behavioral Analytics** foi descontinuado no 9.0 e será removido em versão futura.
  
@@ -141,10 +140,6 @@ Elastic Cloud Enterprise permite instalar e gerenciar o Elastic Stack na infraes
  
 Elastic Cloud on Kubernetes é a solução oficial da Elastic para quem usa **Kubernetes** — uma plataforma amplamente adotada para gerenciar aplicações em contêineres. O ECK automatiza a instalação, atualização e configuração do Elastic Stack dentro de ambientes Kubernetes.
  
-### AutoOps
- 
-Lançado como produto separado e disponibilizado gratuitamente em 2025, o **AutoOps** é uma ferramenta de diagnóstico para clusters Elasticsearch. Ele monitora o cluster em tempo real e aponta problemas de performance, configuração incorreta e oportunidades de redução de custo, com recomendações práticas diretamente na interface.
- 
 ---
  
 ## 1.3 - Licenças da Elastic e subscrições
@@ -171,9 +166,9 @@ Quando a Elastic mudou a licença em 2021, a AWS criou o **OpenSearch**: uma ver
  
 | Subscrição | Modelo | O que inclui |
 |------------|--------|--------------|
-| **Free & Open** | Instalação própria, gratuito | Funcionalidades principais do Elastic Stack, segurança completa, alertas, dashboards, ES\|QL |
+| **Free & Open** | Instalação própria, gratuito | Funcionalidades principais do Elastic Stack, segurança completa, alertas, dashboards |
 | **Elastic Cloud** | Serviço gerenciado pela Elastic | Todos os recursos Enterprise + suporte, atualizações automáticas e SLA garantido |
-| **Enterprise** | Licença para instalação própria ou cloud privada | Machine Learning avançado, Elastic Security completo, suporte dedicado, AutoOps |
+| **Enterprise** | Licença para instalação própria ou cloud privada | Machine Learning avançado, Elastic Security completo, suporte dedicado |
  
 > **Referência oficial**: [elastic.co/subscriptions](https://www.elastic.co/subscriptions)
  
@@ -227,21 +222,6 @@ Existem dois tipos principais:
 | **Metric**  | Calcula um valor sobre um grupo de documentos | Média de tempo de resposta, total de erros, valor máximo |
  
 As agregações podem ser combinadas: por exemplo, agrupar os dados por dia e calcular a média de tempo de resposta dentro de cada dia.
- 
-### ES|QL — a nova linguagem de consulta do Elasticsearch
- 
-Introduzida no Elasticsearch 8.x e com suporte completo a partir da versão 9.0, o **ES|QL** é uma linguagem de consulta mais moderna e intuitiva do que a forma tradicional de consultar o Elasticsearch. Funciona como uma sequência de etapas encadeadas, onde o resultado de uma etapa alimenta a próxima:
- 
-```esql
-FROM logs-*
-| WHERE status >= 400
-| STATS total = COUNT(*), tempo_medio = AVG(response_time_ms) BY status
-| SORT total DESC
-```
- 
-Essa query lê todos os logs, filtra apenas os erros (status maior ou igual a 400), conta quantos erros existem e calcula o tempo médio de resposta para cada tipo de erro, ordenando pelo mais frequente.
- 
-> A Query DSL — a forma de consulta no formato JSON que existe desde as primeiras versões — continua disponível e é abordada na **Seção 3**. O ES|QL é tratado como a alternativa moderna para análise de dados.
  
 ### Escalabilidade e resiliência
  
