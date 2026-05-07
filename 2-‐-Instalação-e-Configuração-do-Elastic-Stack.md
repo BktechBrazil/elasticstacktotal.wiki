@@ -90,11 +90,11 @@ Tudo isso aparece impresso no terminal na primeira inicialização. **Guarde a s
  
 - Linux Ubuntu 22.04 LTS ou 24.04 LTS
  
-### Requisitos mínimos para o lab
+### Configuração da máquina do lab
  
-- 4 GB de RAM disponível (1 GB por instância + sistema operacional)
-- 10 GB de espaço em disco livre
-- Acesso à internet para download dos pacotes
+- **RAM**: 21 GB disponíveis — 4 GB de heap por node (12 GB no total para o ES) + 2 GB para o Logstash + margem para Beats e sistema operacional
+- **Disco**: 300 GB disponíveis — espaço confortável para os dados do lab, logs de transação (translogs) e segmentos do Lucene gerados durante os exercícios de ingestão
+- **Acesso à internet** para download dos pacotes
  
 ---
  
@@ -154,15 +154,24 @@ Adicione as seguintes linhas ao arquivo:
 ```yaml
 cluster.name: cluster-lab
 node.name: node1
+ 
+# Permite conexões de qualquer endereço de rede
+# Necessário para o Kibana e para o curl de outras máquinas alcançarem o cluster
+network.host: 0.0.0.0
 ```
  
-> Mantenha o restante do arquivo como está. As configurações de TLS e segurança serão adicionadas automaticamente pelo processo de autoconfiguration na primeira inicialização.
+> Mantenha o restante do arquivo como está. As configurações de TLS, segurança e discovery serão adicionadas automaticamente pelo processo de autoconfiguration na primeira inicialização.
+ 
+> **Nota sobre `bootstrap.memory_lock`**: em produção, recomenda-se adicionar `bootstrap.memory_lock: true` no `elasticsearch.yml` para impedir que o sistema operacional mova a heap do ES para o swap. No lab, com `vm.swappiness=1` e `swapoff -a` já aplicados, esse risco está praticamente eliminado — por isso deixamos essa configuração fora do lab para simplificar.
  
 ---
  
 ### Ajustando a heap do Elasticsearch
  
-A heap é a memória alocada para a JVM. A regra geral é: no máximo 50% da RAM disponível, e nunca mais de 30 GB. Para o lab, 1 GB por instância é suficiente.
+A heap é a memória alocada para a JVM do Elasticsearch. Duas regras devem sempre ser respeitadas:
+ 
+- **Nunca ultrapassar 30 GB** — acima desse limite a JVM desativa uma otimização interna chamada Compressed OOPs e o desempenho cai
+- **Nunca alocar mais de 50% da RAM disponível** — a metade restante precisa ficar livre para o Lucene usar como cache de disco (file system cache), que é tão importante quanto a heap para o desempenho de buscas
  
 ```bash
 vi /opt/elastic/elastic-node1/config/jvm.options.d/lab.options
@@ -171,11 +180,11 @@ vi /opt/elastic/elastic-node1/config/jvm.options.d/lab.options
 Conteúdo do arquivo:
  
 ```
--Xms1g
--Xmx1g
+-Xms4g
+-Xmx4g
 ```
  
-> **Importante**: os valores de `-Xms` (heap inicial) e `-Xmx` (heap máxima) devem ser sempre iguais. Se forem diferentes, a JVM pode redimensionar o heap em runtime, causando pausas perceptíveis.
+> **Importante**: os valores de `-Xms` (heap inicial) e `-Xmx` (heap máxima) **devem ser sempre iguais**. Se forem diferentes, a JVM pode redimensionar a heap em runtime, causando pausas perceptíveis durante operações de busca e indexação.
  
 ---
  
@@ -212,7 +221,7 @@ Na primeira inicialização, a saída do terminal (ou do log) exibirá algo seme
 • Run Kibana and click the configuration link in the terminal when Kibana first starts.
 • Copy the following enrollment token and paste it into Kibana in your browser:
  
-  eyJ2ZXIiOiI4...
+  eyJ2ZXIiOiI5LjQuMC...
  
 ℹ️  Configure other nodes to join this cluster:
 • On this node: bin/elasticsearch-create-enrollment-token -s node
@@ -335,14 +344,10 @@ cd /opt/elastic/kibana
 Para parar o Kibana:
  
 ```bash
-kill $(cat /opt/elastic/kibana/config/pid)
-```
- 
-Se o arquivo de PID não estiver configurado, use:
- 
-```bash
 pkill -f "node/bin/node.*kibana"
 ```
+ 
+> O Kibana instalado via tar não cria um arquivo de PID por padrão. O comando acima localiza o processo pelo nome e o encerra. Se preferir gerenciar o PID manualmente, adicione `pid.file: /opt/elastic/kibana/kibana.pid` no `kibana.yml` e use `kill $(cat /opt/elastic/kibana/kibana.pid)`.
  
 ---
  
@@ -392,8 +397,8 @@ vi /opt/elastic/elastic-node2/config/jvm.options.d/lab.options
 ```
  
 ```
--Xms1g
--Xmx1g
+-Xms4g
+-Xmx4g
 ```
  
 **Passo 5 — Iniciar o node 2 com o enrollment token:**
@@ -446,8 +451,8 @@ vi /opt/elastic/elastic-node3/config/jvm.options.d/lab.options
 ```
  
 ```
--Xms1g
--Xmx1g
+-Xms4g
+-Xmx4g
 ```
  
 **Passo 5 — Iniciar o node 3:**
