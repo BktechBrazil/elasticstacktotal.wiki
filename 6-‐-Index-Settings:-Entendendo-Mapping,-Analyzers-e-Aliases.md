@@ -287,15 +287,22 @@ POST /_analyze
 }
 ```
  
-Testando um analyzer de um índice específico:
+Testando um analyzer definido inline — útil para testar sem precisar de um índice criado:
  
 ```json
-POST /fornecedor/_analyze
+POST /_analyze
 {
-  "analyzer": "my_analyzer_ngram_3",
+  "tokenizer": {
+    "type": "edge_ngram",
+    "min_gram": 3,
+    "max_gram": 10,
+    "token_chars": ["letter", "digit"]
+  },
   "text": "GOL Linhas Aereas"
 }
 ```
+ 
+> Para testar um analyzer customizado de um índice específico (como `my_analyzer_ngram_3`), use `POST /nome-do-indice/_analyze` — mas o índice precisa existir e ter o analyzer configurado. Esse exemplo prático está no **Lab 6.5**, onde o índice `fornecedor` é criado com esse analyzer.
  
 ### Normalizers
  
