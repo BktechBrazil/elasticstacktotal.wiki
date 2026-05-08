@@ -258,14 +258,3 @@ Se você encontrar um login bem-sucedido logo após as falhas de autenticação,
 Esse mapa é uma ferramenta valiosa para comunicar a postura de segurança para gestores e para identificar lacunas prioritárias de detecção.
  
 ---
- 
-## 10.7 - Novidades do Elastic Security 9.x relevantes para o treinamento
- 
-| Funcionalidade | Status no 9.x | O que é |
-|---|---|---|
-| **Attack Discovery** | GA desde 9.0 | IA que agrupa alertas em narrativas de ataque |
-| **Workflows** | GA no 9.4 | Automação SOAR nativa, sem ferramenta externa |
-| **Customizable prebuilt rules** | GA desde 9.0 | Regras prontas da Elastic que podem ser editadas sem perder as atualizações automáticas |
-| **Automatic Migration** | Preview no 9.0 | Migração de regras de SIEMs legados para o Elastic Security via IA |
-| **Memory Dump (Linux)** | GA no 9.4 | Captura de memória de processos para forense em Linux, Windows e macOS |
-| **AI Agent Skills** | GA no 9.4 | Capacidades modulares de IA para triagem, hunting e investigação no SOC |
