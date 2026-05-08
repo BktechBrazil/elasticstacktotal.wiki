@@ -346,8 +346,78 @@ Neste laboratório vamos usar o **Centralized Pipeline Management** do Logstash 
  
 ### Preparação do dataset
  
+O dataset de qualidade do ar será gerado diretamente no servidor com um script Python. Isso garante que o arquivo tem exatamente a estrutura esperada pelo pipeline e pelo mapping do índice.
+ 
+**Criando o script gerador:**
+ 
 ```bash
-mv /tmp/kaggle_sample.csv /opt/elastic/datasets/
+sudo -u elastic vi /opt/elastic/datasets/gerar_air_quality.py
+```
+ 
+Cole o seguinte conteúdo:
+ 
+```python
+import csv
+import random
+from datetime import datetime, timedelta
+ 
+stations = [
+    ("ST001", "PM10",  "Particulate Matter 10", "µg/m³", "CETESB"),
+    ("ST001", "PM2.5", "Particulate Matter 2.5", "µg/m³", "CETESB"),
+    ("ST002", "NO2",   "Nitrogen Dioxide",       "µg/m³", "CETESB"),
+    ("ST002", "O3",    "Ozone",                  "µg/m³", "CETESB"),
+    ("ST003", "CO",    "Carbon Monoxide",         "mg/m³", "INMET"),
+    ("ST003", "SO2",   "Sulfur Dioxide",          "µg/m³", "INMET"),
+    ("ST004", "PM10",  "Particulate Matter 10",   "µg/m³", "INMET"),
+    ("ST004", "NO2",   "Nitrogen Dioxide",        "µg/m³", "INMET"),
+]
+ 
+start_date = datetime(2024, 1, 1, 0, 0, 0)
+rows = []
+ 
+for day in range(90):
+    for hour in range(0, 24, 3):
+        dt = start_date + timedelta(days=day, hours=hour)
+        for station_id, code, name, dimension, source in stations:
+            value = round(random.uniform(5.0, 150.0), 2)
+            rows.append([
+                station_id,
+                code,
+                name,
+                dimension,
+                value,
+                dt.strftime("%Y-%m-%d %H:%M:%S"),
+                source
+            ])
+ 
+output_path = "/opt/elastic/datasets/air_quality.csv"
+with open(output_path, "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["id_station", "indicator_code", "indicator_name",
+                     "indicator_dimension", "value", "datetime", "source"])
+    writer.writerows(rows)
+ 
+print(f"Arquivo gerado: {output_path}")
+print(f"Total de registros: {len(rows)}")
+```
+ 
+**Executando o script:**
+ 
+```bash
+python3 /opt/elastic/datasets/gerar_air_quality.py
+```
+ 
+A saída confirmará a geração do arquivo:
+ 
+```
+Arquivo gerado: /opt/elastic/datasets/air_quality.csv
+Total de registros: 5760
+```
+ 
+**Verificando as primeiras linhas do arquivo:**
+ 
+```bash
+head -5 /opt/elastic/datasets/air_quality.csv
 ```
  
 ### Criando o mapping do índice
@@ -422,7 +492,7 @@ Acesse **Menu → Stack Management → Logstash Pipelines** e clique em **Create
 ```conf
 input {
   file {
-    path           => "/opt/elastic/datasets/kaggle_sample.csv"
+    path           => "/opt/elastic/datasets/air_quality.csv"
     start_position => "beginning"
     sincedb_path   => "/dev/null"
   }
