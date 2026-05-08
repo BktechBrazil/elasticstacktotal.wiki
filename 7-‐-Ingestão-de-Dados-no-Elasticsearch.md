@@ -90,6 +90,69 @@ O laboratório prático desta seção cobre a instalação e configuração do E
  
 Neste laboratório vamos configurar o Fleet Server e instalar o Elastic Agent para gerenciamento centralizado de coleta de dados via Kibana.
  
+### Pré-requisito: configurando as encryption keys do Kibana
+ 
+O Fleet Server exige que três chaves de criptografia estejam configuradas no `kibana.yml` antes de ser ativado. Sem elas, o Kibana não consegue criptografar os tokens e políticas do Fleet e bloqueia a configuração com um erro.
+ 
+**Passo 1 — Gerar as chaves:**
+ 
+```bash
+cd /opt/elastic/kibana
+./bin/kibana-encryption-keys generate
+```
+ 
+A saída será semelhante a:
+ 
+```
+xpack.security.encryptionKey: "a1b2c3d4e5f6..."
+xpack.encryptedSavedObjects.encryptionKey: "z9y8x7w6v5..."
+xpack.reporting.encryptionKey: "m1n2o3p4q5..."
+```
+ 
+**Passo 2 — Adicionar as chaves ao kibana.yml:**
+ 
+```bash
+vi /opt/elastic/kibana/config/kibana.yml
+```
+ 
+Cole as três linhas geradas no final do arquivo. O resultado deve ficar assim:
+ 
+```yaml
+server.host: "0.0.0.0"
+ 
+logging.root.level: info
+logging.appenders.default:
+  type: file
+  fileName: logs/kibana.log
+  layout:
+    type: json
+ 
+xpack.security.encryptionKey: "cole-aqui-a-chave-gerada"
+xpack.encryptedSavedObjects.encryptionKey: "cole-aqui-a-chave-gerada"
+xpack.reporting.encryptionKey: "cole-aqui-a-chave-gerada"
+```
+ 
+> **Importante**: use os valores gerados pelo comando `kibana-encryption-keys generate` — nunca use as strings de exemplo acima em produção. Cada ambiente deve ter suas próprias chaves únicas.
+ 
+**Passo 3 — Reiniciar o Kibana:**
+ 
+```bash
+pkill -f "node/bin/node.*kibana"
+ 
+cd /opt/elastic/kibana
+./bin/kibana &
+```
+ 
+Aguarde o Kibana subir completamente antes de prosseguir. Acompanhe o log:
+ 
+```bash
+tail -f /opt/elastic/kibana/logs/kibana.log
+```
+ 
+Quando aparecer a mensagem `Kibana is now available`, prossiga para a configuração do Fleet.
+ 
+---
+ 
 ### Configurando o Fleet Server
  
 1. No Kibana, acesse **Menu → Stack Management → Fleet**
@@ -669,4 +732,3 @@ GET /informacoes_pessoas/_search
 ```
  
 Confirme que todos os documentos agora possuem o campo `numero_completo` com o DDD e o número concatenados.
- 
