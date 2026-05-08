@@ -303,21 +303,17 @@ O que você pode monitorar:
 | **Logstash** | Eventos processados por pipeline, taxa de erros, uso de memória |
 | **Beats** | Status de cada instância, eventos enviados |
  
-> Na versão 9.x, o Elastic Agent é o método recomendado para coletar métricas de monitoramento da stack — substituindo o monitoramento interno legado (que usava `xpack.monitoring`).
+> Na versão 9.x, o Elastic Agent é o método recomendado para coletar métricas de monitoramento da stack em produção. No lab, vamos usar o Metricbeat pois é o método que o próprio Kibana oferece no assistente de configuração do Stack Monitoring.
  
-### Configuração necessária no lab
+### Passo 1 — Corrigir o erro de Access Denied
  
-Ao acessar o Stack Monitoring pela primeira vez no ambiente do lab, é comum aparecer o erro **Access Denied** com a mensagem:
- 
-> *"You are not authorized to access Monitoring. To use Monitoring, you need the privileges granted by both the `kibana_admin` and `monitoring_user` roles."*
- 
-Isso acontece porque o Kibana 9.x habilita o **Cross Cluster Search** por padrão (`monitoring.ui.ccs.enabled: true`), e o lab não tem um cluster de monitoramento dedicado configurado. Para resolver, adicione a seguinte linha no `kibana.yml` e reinicie o Kibana:
+Ao acessar o Stack Monitoring pela primeira vez, o Kibana pode exibir o erro **Access Denied** com a mensagem sobre `kibana_admin` e `monitoring_user`. Isso acontece porque o Kibana 9.x habilita o Cross Cluster Search por padrão. Resolva adicionando a linha abaixo ao `kibana.yml` e reiniciando:
  
 ```bash
 vi /opt/elastic/kibana/config/kibana.yml
 ```
  
-Adicione ao final do arquivo:
+Adicione ao final:
  
 ```yaml
 monitoring.ui.ccs.enabled: false
@@ -328,7 +324,105 @@ pkill -f "node/bin/node.*kibana"
 cd /opt/elastic/kibana && ./bin/kibana &
 ```
  
-Após reiniciar, o Stack Monitoring ficará acessível. Para visualizar métricas reais da stack no Monitoring, é necessário configurar a coleta de dados — o que é feito via Elastic Agent com a integração de Self-Monitoring, ou via metricbeat. No contexto deste lab, o Monitoring é apresentado como funcionalidade — a configuração completa de coleta de métricas faz parte de um setup de produção.
+### Passo 2 — Verificar os roles dos nodes
+ 
+> **Atenção**: se você realizou o lab Hot-Warm-Cold da Seção 4, os nodes podem estar com roles específicos (`data_hot`, `data_warm`, `data_cold`). Isso não impede o Monitoring de funcionar, mas é importante verificar. Para restaurar os roles padrão, remova o parâmetro `node.roles` do `elasticsearch.yml` de cada node e reinicie o cluster conforme o procedimento da Seção 4.
+ 
+### Passo 3 — Instalar o Metricbeat
+ 
+```bash
+cd /opt/elastic
+ 
+curl -L -O https://artifacts.elastic.co/downloads/beats/metricbeat/metricbeat-9.4.0-amd64.deb
+sudo dpkg -i metricbeat-9.4.0-amd64.deb
+```
+ 
+### Passo 4 — Configurar o Keystore do Metricbeat
+ 
+```bash
+sudo metricbeat keystore create
+sudo metricbeat keystore add ES_PASSWORD
+```
+ 
+Insira a senha do usuário `elastic` quando solicitado.
+ 
+### Passo 5 — Habilitar o módulo elasticsearch-xpack
+ 
+O módulo `elasticsearch-xpack` é o responsável por coletar as métricas internas do Elasticsearch para o Stack Monitoring:
+ 
+```bash
+sudo metricbeat modules enable elasticsearch-xpack
+```
+ 
+Verifique o arquivo de configuração do módulo:
+ 
+```bash
+sudo vi /etc/metricbeat/modules.d/elasticsearch-xpack.yml
+```
+ 
+O conteúdo padrão já aponta para `localhost:9200` — que é o node 1 do nosso cluster. Confirme que está assim:
+ 
+```yaml
+- module: elasticsearch
+  xpack.enabled: true
+  period: 10s
+  hosts: ["https://localhost:9200"]
+  username: "elastic"
+  password: "${ES_PASSWORD}"
+  ssl.verification_mode: "none"
+```
+ 
+### Passo 6 — Configurar o metricbeat.yml
+ 
+```bash
+sudo vi /etc/metricbeat/metricbeat.yml
+```
+ 
+Localize e atualize a seção `output.elasticsearch`:
+ 
+```yaml
+setup.kibana:
+  host: "https://localhost:5601"
+  ssl.verification_mode: "none"
+ 
+output.elasticsearch:
+  hosts: ["https://localhost:9200", "https://localhost:9201", "https://localhost:9202"]
+  protocol: "https"
+  username: "elastic"
+  password: "${ES_PASSWORD}"
+  ssl.verification_mode: "none"
+```
+ 
+### Passo 7 — Testar e iniciar o Metricbeat
+ 
+```bash
+sudo metricbeat test config
+sudo metricbeat test output
+sudo metricbeat setup
+sudo systemctl start metricbeat
+sudo systemctl enable metricbeat
+```
+ 
+### Passo 8 — Verificar os dados no Stack Monitoring
+ 
+Aguarde cerca de 30 segundos após iniciar o Metricbeat e acesse novamente:
+ 
+**Menu → Stack Management → Stack Monitoring**
+ 
+O Kibana detectará automaticamente os nodes do cluster e exibirá os dados de monitoramento. Clique em um node para ver as métricas detalhadas de CPU, memória, heap JVM, throughput de indexação e busca.
+ 
+**Verificar se os índices de monitoramento estão sendo criados:**
+ 
+```json
+GET /_cat/indices/.monitoring-es-*?v&s=index
+```
+ 
+### Passo 9 — Limpeza ao final do lab
+ 
+```bash
+sudo systemctl stop metricbeat
+sudo systemctl disable metricbeat
+```
  
 ---
  
