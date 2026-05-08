@@ -305,6 +305,31 @@ O que você pode monitorar:
  
 > Na versão 9.x, o Elastic Agent é o método recomendado para coletar métricas de monitoramento da stack — substituindo o monitoramento interno legado (que usava `xpack.monitoring`).
  
+### Configuração necessária no lab
+ 
+Ao acessar o Stack Monitoring pela primeira vez no ambiente do lab, é comum aparecer o erro **Access Denied** com a mensagem:
+ 
+> *"You are not authorized to access Monitoring. To use Monitoring, you need the privileges granted by both the `kibana_admin` and `monitoring_user` roles."*
+ 
+Isso acontece porque o Kibana 9.x habilita o **Cross Cluster Search** por padrão (`monitoring.ui.ccs.enabled: true`), e o lab não tem um cluster de monitoramento dedicado configurado. Para resolver, adicione a seguinte linha no `kibana.yml` e reinicie o Kibana:
+ 
+```bash
+vi /opt/elastic/kibana/config/kibana.yml
+```
+ 
+Adicione ao final do arquivo:
+ 
+```yaml
+monitoring.ui.ccs.enabled: false
+```
+ 
+```bash
+pkill -f "node/bin/node.*kibana"
+cd /opt/elastic/kibana && ./bin/kibana &
+```
+ 
+Após reiniciar, o Stack Monitoring ficará acessível. Para visualizar métricas reais da stack no Monitoring, é necessário configurar a coleta de dados — o que é feito via Elastic Agent com a integração de Self-Monitoring, ou via metricbeat. No contexto deste lab, o Monitoring é apresentado como funcionalidade — a configuração completa de coleta de métricas faz parte de um setup de produção.
+ 
 ---
  
 ## 8.10 - Alertas e Regras
