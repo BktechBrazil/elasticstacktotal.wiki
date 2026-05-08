@@ -591,7 +591,7 @@ PUT /_ingest/pipeline/nome_do_pipeline
   "description": "Descrição do pipeline",
   "processors": [
     { "set":    { "field": "campo", "value": "valor" } },
-    { "remove": { "field": "campo_desnecessario" } }
+    { "remove": { "field": "campo_desnecessario", "ignore_missing": true } }
   ]
 }
 ```
@@ -607,7 +607,8 @@ POST /_ingest/pipeline/nome_do_pipeline/_simulate
     {
       "_source": {
         "campo": "valor de teste",
-        "outro_campo": "outro valor"
+        "outro_campo": "outro valor",
+        "campo_desnecessario": "este campo será removido"
       }
     }
   ]
