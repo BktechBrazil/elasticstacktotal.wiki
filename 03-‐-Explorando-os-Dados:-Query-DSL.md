@@ -532,6 +532,54 @@ As agregações permitem resumir e analisar conjuntos de dados diretamente no El
 - **Bucket Aggregations**: agrupam documentos em categorias (buckets) com base em um campo ou critério.
 - **Pipeline Aggregations**: operam sobre o resultado de outras agregações, permitindo cálculos encadeados.
  
+### Preparação — criando o índice de laboratório
+ 
+Todos os exemplos desta seção usam o índice `saldo`. Execute os comandos abaixo antes de prosseguir.
+ 
+**Criando o índice:**
+ 
+```json
+PUT /saldo
+{
+  "mappings": {
+    "properties": {
+      "num_conta": { "type": "keyword" },
+      "nome":      { "type": "text" },
+      "sexo":      { "type": "keyword" },
+      "cidade":    { "type": "keyword" },
+      "estado":    { "type": "keyword" },
+      "saldo":     { "type": "double" }
+    }
+  }
+}
+```
+ 
+**Inserindo documentos:**
+ 
+```json
+POST /_bulk
+{ "index" : { "_index" : "saldo", "_id" : "1" } }
+{ "num_conta": "1001", "nome": "Ana Beatriz", "sexo": "feminino", "cidade": "Recife", "estado": "PE", "saldo": 1000.00 }
+{ "index" : { "_index" : "saldo", "_id" : "2" } }
+{ "num_conta": "1002", "nome": "Carlos Eduardo", "sexo": "masculino", "cidade": "Rio de Janeiro", "estado": "RJ", "saldo": 3000.00 }
+{ "index" : { "_index" : "saldo", "_id" : "3" } }
+{ "num_conta": "1003", "nome": "Juliana Martins", "sexo": "feminino", "cidade": "Belo Horizonte", "estado": "MG", "saldo": 1500.00 }
+{ "index" : { "_index" : "saldo", "_id" : "4" } }
+{ "num_conta": "1004", "nome": "Roberto Silva", "sexo": "masculino", "cidade": "Porto Alegre", "estado": "RS", "saldo": 1800.00 }
+{ "index" : { "_index" : "saldo", "_id" : "5" } }
+{ "num_conta": "1005", "nome": "Fernanda Oliveira", "sexo": "feminino", "cidade": "Goiânia", "estado": "GO", "saldo": 2200.00 }
+{ "index" : { "_index" : "saldo", "_id" : "6" } }
+{ "num_conta": "1006", "nome": "Lucas Peixoto", "sexo": "masculino", "cidade": "Manaus", "estado": "AM", "saldo": 1900.00 }
+{ "index" : { "_index" : "saldo", "_id" : "7" } }
+{ "num_conta": "1007", "nome": "Patrícia Rocha", "sexo": "feminino", "cidade": "Recife", "estado": "PE", "saldo": 2100.00 }
+{ "index" : { "_index" : "saldo", "_id" : "8" } }
+{ "num_conta": "1008", "nome": "Eduardo Lima", "sexo": "masculino", "cidade": "Manaus", "estado": "AM", "saldo": 2300.00 }
+{ "index" : { "_index" : "saldo", "_id" : "9" } }
+{ "num_conta": "1009", "nome": "Sandra Gomes", "sexo": "feminino", "cidade": "Goiânia", "estado": "GO", "saldo": 2000.00 }
+{ "index" : { "_index" : "saldo", "_id" : "10" } }
+{ "num_conta": "1010", "nome": "André Fonseca", "sexo": "masculino", "cidade": "Goiânia", "estado": "GO", "saldo": 9000.00 }
+```
+ 
 ---
  
 ### Metric Aggregations — principais funções
@@ -690,51 +738,7 @@ GET /saldo/_search
  
 ### Laboratório de agregações
  
-Vamos criar um índice `saldo` para explorar as agregações com dados financeiros fictícios.
- 
-**Criando o índice:**
- 
-```json
-PUT /saldo
-{
-  "mappings": {
-    "properties": {
-      "num_conta": { "type": "keyword" },
-      "nome":      { "type": "text" },
-      "sexo":      { "type": "keyword" },
-      "cidade":    { "type": "keyword" },
-      "estado":    { "type": "keyword" },
-      "saldo":     { "type": "double" }
-    }
-  }
-}
-```
- 
-**Inserindo documentos:**
- 
-```json
-POST /_bulk
-{ "index" : { "_index" : "saldo", "_id" : "1" } }
-{ "num_conta": "1001", "nome": "Ana Beatriz", "sexo": "feminino", "cidade": "Recife", "estado": "PE", "saldo": 1000.00 }
-{ "index" : { "_index" : "saldo", "_id" : "2" } }
-{ "num_conta": "1002", "nome": "Carlos Eduardo", "sexo": "masculino", "cidade": "Rio de Janeiro", "estado": "RJ", "saldo": 3000.00 }
-{ "index" : { "_index" : "saldo", "_id" : "3" } }
-{ "num_conta": "1003", "nome": "Juliana Martins", "sexo": "feminino", "cidade": "Belo Horizonte", "estado": "MG", "saldo": 1500.00 }
-{ "index" : { "_index" : "saldo", "_id" : "4" } }
-{ "num_conta": "1004", "nome": "Roberto Silva", "sexo": "masculino", "cidade": "Porto Alegre", "estado": "RS", "saldo": 1800.00 }
-{ "index" : { "_index" : "saldo", "_id" : "5" } }
-{ "num_conta": "1005", "nome": "Fernanda Oliveira", "sexo": "feminino", "cidade": "Goiânia", "estado": "GO", "saldo": 2200.00 }
-{ "index" : { "_index" : "saldo", "_id" : "6" } }
-{ "num_conta": "1006", "nome": "Lucas Peixoto", "sexo": "masculino", "cidade": "Manaus", "estado": "AM", "saldo": 1900.00 }
-{ "index" : { "_index" : "saldo", "_id" : "7" } }
-{ "num_conta": "1007", "nome": "Patrícia Rocha", "sexo": "feminino", "cidade": "Recife", "estado": "PE", "saldo": 2100.00 }
-{ "index" : { "_index" : "saldo", "_id" : "8" } }
-{ "num_conta": "1008", "nome": "Eduardo Lima", "sexo": "masculino", "cidade": "Manaus", "estado": "AM", "saldo": 2300.00 }
-{ "index" : { "_index" : "saldo", "_id" : "9" } }
-{ "num_conta": "1009", "nome": "Sandra Gomes", "sexo": "feminino", "cidade": "Goiânia", "estado": "GO", "saldo": 2000.00 }
-{ "index" : { "_index" : "saldo", "_id" : "10" } }
-{ "num_conta": "1010", "nome": "André Fonseca", "sexo": "masculino", "cidade": "Goiânia", "estado": "GO", "saldo": 9000.00 }
-```
+Os exemplos desta seção usam o índice `saldo` criado acima. As queries de metric, bucket e pipeline a seguir devem ser executadas após a inserção dos documentos.
  
 **Metric Aggregation — média do saldo:**
  
@@ -808,4 +812,3 @@ GET /saldo/_search
 ```
  
 A pipeline aggregation `avg_bucket` opera sobre os resultados da agregação `saldo_por_sexo`, calculando a média das médias de cada bucket. O `buckets_path` usa a notação `agregacao_pai>agregacao_filha` para referenciar o resultado desejado.
- 
