@@ -528,9 +528,165 @@ GET /cadastro_clientes/_search
  
 As agregações permitem resumir e analisar conjuntos de dados diretamente no Elasticsearch, sem exportar os dados para outra ferramenta. Existem três categorias principais:
  
-- **Metric Aggregations**: calculam um valor sobre um conjunto de documentos — média, soma, mínimo, máximo, contagem, percentis.
-- **Bucket Aggregations**: agrupam documentos em categorias (buckets) com base em um campo ou critério — equivalente ao `GROUP BY` do SQL.
+- **Metric Aggregations**: calculam um valor numérico sobre um conjunto de documentos.
+- **Bucket Aggregations**: agrupam documentos em categorias (buckets) com base em um campo ou critério.
 - **Pipeline Aggregations**: operam sobre o resultado de outras agregações, permitindo cálculos encadeados.
+ 
+---
+ 
+### Metric Aggregations — principais funções
+ 
+| Função | O que calcula | Exemplo de uso |
+|--------|--------------|----------------|
+| `avg` | Média dos valores de um campo numérico | Tempo médio de resposta de uma API |
+| `sum` | Soma dos valores | Total de vendas de um período |
+| `min` | Menor valor | Menor saldo em conta |
+| `max` | Maior valor | Maior transação do dia |
+| `value_count` | Contagem de documentos que têm o campo | Quantos registros têm o campo preenchido |
+| `cardinality` | Contagem de valores únicos (aproximado) | Quantos usuários distintos fizeram login |
+| `percentiles` | Distribuição dos valores em percentis | p50, p95, p99 do tempo de resposta |
+| `percentile_ranks` | Em qual percentil um valor específico se encontra | Em qual percentil está o tempo de 200ms |
+| `stats` | Retorna `count`, `min`, `max`, `avg` e `sum` em uma única agregação | Resumo estatístico de um campo |
+| `extended_stats` | Tudo do `stats` mais variância, desvio padrão e bounds | Análise estatística avançada |
+ 
+**Exemplos:**
+ 
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "total_saldo":    { "sum":         { "field": "saldo" } },
+    "menor_saldo":    { "min":         { "field": "saldo" } },
+    "maior_saldo":    { "max":         { "field": "saldo" } },
+    "clientes":       { "value_count": { "field": "num_conta" } },
+    "estados_unicos": { "cardinality": { "field": "estado" } }
+  }
+}
+```
+ 
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "resumo_saldo": {
+      "stats": {
+        "field": "saldo"
+      }
+    }
+  }
+}
+```
+ 
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "distribuicao_saldo": {
+      "percentiles": {
+        "field": "saldo",
+        "percents": [25, 50, 75, 95, 99]
+      }
+    }
+  }
+}
+```
+ 
+> **Nota sobre `cardinality`**: o resultado é aproximado, não exato. O Elasticsearch usa o algoritmo HyperLogLog++ para calcular cardinalidade em escala — a margem de erro padrão é de 5%, configurável com o parâmetro `precision_threshold`.
+ 
+---
+ 
+### Bucket Aggregations — principais funções
+ 
+| Função | O que faz | Exemplo de uso |
+|--------|-----------|----------------|
+| `terms` | Agrupa por valor único de um campo | Contagem por estado, por status HTTP, por usuário |
+| `range` | Agrupa por intervalos numéricos definidos manualmente | Faixas de saldo: 0–1000, 1000–5000, acima de 5000 |
+| `date_histogram` | Agrupa por intervalos de tempo | Documentos por hora, por dia, por mês |
+| `histogram` | Agrupa por intervalos numéricos fixos | Distribuição de valores em faixas de 1000 em 1000 |
+| `filter` | Um único bucket com os documentos que atendem a uma query | Percentual de erros vs total |
+| `filters` | Múltiplos buckets, cada um com sua própria query | Logs de erro por categoria de erro |
+| `missing` | Bucket com documentos que não têm o campo | Registros sem cidade preenchida |
+ 
+**Exemplos:**
+ 
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "faixas_de_saldo": {
+      "range": {
+        "field": "saldo",
+        "ranges": [
+          { "to": 1000 },
+          { "from": 1000, "to": 3000 },
+          { "from": 3000 }
+        ]
+      }
+    }
+  }
+}
+```
+ 
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "saldo_por_estado": {
+      "terms": {
+        "field": "estado",
+        "size": 10,
+        "order": { "_count": "desc" }
+      },
+      "aggs": {
+        "media_saldo": { "avg": { "field": "saldo" } },
+        "total_saldo": { "sum": { "field": "saldo" } }
+      }
+    }
+  }
+}
+```
+ 
+> **Nota sobre `terms`**: por padrão retorna os 10 buckets com mais documentos. O parâmetro `size` controla quantos buckets retornar. O `order` permite ordenar por contagem (`_count`) ou por uma métrica aninhada.
+ 
+---
+ 
+### Pipeline Aggregations — principais funções
+ 
+| Função | O que calcula |
+|--------|--------------|
+| `avg_bucket` | Média dos valores de uma métrica entre todos os buckets |
+| `sum_bucket` | Soma dos valores de uma métrica entre todos os buckets |
+| `max_bucket` | Identifica o bucket com o maior valor de uma métrica |
+| `min_bucket` | Identifica o bucket com o menor valor de uma métrica |
+| `derivative` | Taxa de variação entre buckets consecutivos (equivale a uma derivada) |
+| `cumulative_sum` | Soma acumulada ao longo dos buckets |
+ 
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "saldo_por_estado": {
+      "terms": { "field": "estado" },
+      "aggs": {
+        "media_saldo": { "avg": { "field": "saldo" } }
+      }
+    },
+    "estado_maior_media": {
+      "max_bucket": {
+        "buckets_path": "saldo_por_estado>media_saldo"
+      }
+    }
+  }
+}
+```
+ 
+---
  
 ### Laboratório de agregações
  
@@ -652,3 +808,4 @@ GET /saldo/_search
 ```
  
 A pipeline aggregation `avg_bucket` opera sobre os resultados da agregação `saldo_por_sexo`, calculando a média das médias de cada bucket. O `buckets_path` usa a notação `agregacao_pai>agregacao_filha` para referenciar o resultado desejado.
+ 
