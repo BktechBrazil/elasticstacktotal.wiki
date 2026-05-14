@@ -22,9 +22,9 @@ Sem o ILM, é comum que clusters acumulem índices antigos indefinidamente, cons
  
 Uma ILM policy é composta por **fases**, cada uma com suas próprias condições de entrada e ações a executar. As fases disponíveis são:
  
-![ILM Phases Diagram](https://opster.com/wp-content/uploads/2023/03/ilm-1.png)
+![ILM Phases Diagram](https://miro.medium.com/max/700/0*GvYRu4aTCcex92kr)
  
-*Fonte: Opster — Elasticsearch Index Lifecycle Management*
+*Fonte: Madhusudhan Konda — Elasticsearch in Action, 2nd Edition*
  
 | Fase | Quando ocorre | Ações típicas |
 |------|--------------|---------------|
