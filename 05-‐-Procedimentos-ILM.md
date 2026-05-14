@@ -4,6 +4,16 @@ O **ILM (Index Lifecycle Management)** é o mecanismo nativo do Elasticsearch pa
  
 O ILM é especialmente útil em cenários de dados temporais — logs, métricas, eventos de segurança — onde os dados perdem valor com o tempo e precisam ser retidos por um período determinado antes de serem descartados.
  
+### Curiosidade: como o ILM surgiu
+ 
+Antes do ILM existir, o problema de gerenciar o ciclo de vida de índices era resolvido de três formas:
+ 
+- **Scripts cron manuais**: alguém escrevia um script shell que rodava toda madrugada, verificava o tamanho ou a idade dos índices e executava operações via API. Frágil, difícil de auditar, sem visibilidade.
+- **Curator**: uma ferramenta open source mantida pela própria Elastic que funcionava como um agendador de tarefas para índices. Melhor que scripts manuais, mas ainda era uma ferramenta externa que precisava ser instalada, configurada e monitorada separadamente.
+- **Rollover manual**: equipes criavam novos índices manualmente toda semana ou todo mês, atualizavam aliases e deletavam os antigos. Com volume alto, isso virava um processo operacional relevante.
+ 
+O ILM foi introduzido na versão **6.6** como feature X-Pack paga, e passou a ser **gratuito na versão 7.x**. A motivação era clara: a Elastic observava que uma grande parte dos clusters em produção tinha problemas de gestão de disco causados justamente pela falta de automação. O ILM resolveu isso de forma nativa, com visibilidade pelo Kibana e sem dependência de ferramentas externas.
+ 
 ### Por que usar ILM?
  
 Sem o ILM, é comum que clusters acumulem índices antigos indefinidamente, consumindo disco e degradando o desempenho. Gerenciar isso manualmente é trabalhoso e propenso a erros. O ILM resolve isso com automação baseada em políticas declarativas.
@@ -11,6 +21,10 @@ Sem o ILM, é comum que clusters acumulem índices antigos indefinidamente, cons
 ### Fases do ciclo de vida
  
 Uma ILM policy é composta por **fases**, cada uma com suas próprias condições de entrada e ações a executar. As fases disponíveis são:
+ 
+![ILM Phases Diagram](https://opster.com/wp-content/uploads/2023/03/ilm-1.png)
+ 
+*Fonte: Opster — Elasticsearch Index Lifecycle Management*
  
 | Fase | Quando ocorre | Ações típicas |
 |------|--------------|---------------|
@@ -22,15 +36,63 @@ Uma ILM policy é composta por **fases**, cada uma com suas próprias condiçõe
  
 Não é obrigatório usar todas as fases — uma policy pode ter apenas hot e delete, por exemplo.
  
+### Actions disponíveis por fase
+ 
+Cada fase suporta um conjunto específico de actions. Conhecer o que está disponível em cada fase é essencial para desenhar uma policy adequada ao seu caso de uso.
+ 
+**Fase Hot:**
+ 
+| Action | O que faz |
+|--------|-----------|
+| `rollover` | Cria um novo índice quando o atual atinge o critério configurado (tamanho, idade ou número de documentos). É a action central da fase hot. |
+| `set_priority` | Define a prioridade de recuperação do índice após uma falha de node. Índices com prioridade maior são recuperados primeiro. |
+| `readonly` | Bloqueia novas escritas no índice — útil quando o rollover já aconteceu mas você quer garantir imutabilidade. |
+| `downsample` | Reduz a granularidade de dados de série temporal, agregando múltiplos pontos em um único ponto. Útil para métricas — mantém o dado mas ocupa muito menos espaço. |
+ 
+**Fase Warm:**
+ 
+| Action | O que faz |
+|--------|-----------|
+| `forcemerge` | Compacta todos os segments do índice em um único segment. Melhora a performance de leitura e libera o espaço de documentos deletados. |
+| `shrink` | Reduz o número de primary shards do índice. Exige que o índice esteja em read-only e que todos os shards estejam no mesmo node. |
+| `readonly` | Bloqueia novas escritas. |
+| `set_priority` | Define prioridade de recuperação — geralmente menor que na fase hot. |
+| `allocate` | Controla em quais nodes o índice pode ser alocado e permite reduzir o número de réplicas. |
+| `migrate` | Move o índice para o tier warm automaticamente, atualizando o `_tier_preference`. Injetada automaticamente pelo ILM quando o cluster tem nodes warm. |
+ 
+**Fase Cold:**
+ 
+| Action | O que faz |
+|--------|-----------|
+| `allocate` | Reduz réplicas para zero ou move para nodes cold. |
+| `migrate` | Move para o tier cold automaticamente. |
+| `readonly` | Bloqueia escritas. |
+| `searchable_snapshot` | Monta o índice como um searchable snapshot — os dados são movidos para um repositório de snapshots e acessados sob demanda sem ocupar disco local. |
+ 
+**Fase Delete:**
+ 
+| Action | O que faz |
+|--------|-----------|
+| `delete` | Deleta o índice. |
+| `wait_for_snapshot` | Aguarda que um SLM (Snapshot Lifecycle Management) tenha executado um snapshot do índice antes de deletar. Garante que os dados foram preservados antes da remoção. |
+ 
 ### Rollover
  
-O **rollover** é a ação mais importante da fase hot. Ele cria um novo índice quando o índice atual atinge uma condição configurada:
+O **rollover** é a action mais importante da fase hot. Ele cria um novo índice quando o índice atual atinge uma condição configurada:
  
 - `max_size`: tamanho total dos shards primários
 - `max_age`: tempo desde a criação do índice
 - `max_docs`: número de documentos
+- `max_primary_shard_size`: tamanho do maior shard primário individualmente
+- `max_primary_shard_docs`: número de documentos no maior shard primário
+ 
+![ILM Rollover Flow](https://lh3.googleusercontent.com/pm7x4Seh65ogp117YbxthNnhpKuroCdFETcovv1ezilHVFdn6Gpl-AB_h7HiLsfYaRzm5FQ8Z6uWWIHX7LXMpiU2Aa-s_QdPD4TMxTa6sL9jacPfB0jXdksSI-FKTfBFA_ncuDAC)
+ 
+*Fonte: Opster — ILM Hot-Warm-Cold Architecture*
  
 Quando o rollover acontece, o alias de escrita é movido automaticamente para o novo índice, sem nenhuma interrupção para quem está indexando.
+ 
+> **Detalhe importante**: o rollover só acontece se o ILM verificar as condições **e** o índice já tiver pelo menos um documento. Um índice vazio nunca sofre rollover, mesmo que o `max_age` tenha sido atingido. Isso evita a criação de índices vazios em série.
  
 ### Como o ILM se encaixa na arquitetura
  
@@ -46,7 +108,7 @@ ILM Policy → Index Template → Índice (gerenciado automaticamente)
  
 ---
  
-## 5.2 - Laboratório: ILM com dados de vendas
+## 5.2 - Laboratório 1: ILM com dados de vendas
  
 Neste laboratório vamos configurar um ciclo de vida completo para um conjunto de dados de vendas. O índice será gerenciado automaticamente pelo ILM, com rollover na fase hot e deleção após um período configurado.
  
@@ -375,7 +437,281 @@ DELETE /_ilm/policy/policy-vendas
  
 ---
  
-## 5.3 - Gerenciando policies via Kibana
+## 5.3 - Laboratório 2: policy completa com hot, warm e cold
+ 
+Neste laboratório vamos criar uma policy mais próxima de produção, com três fases ativas, `shrink` na fase warm e redução de réplicas na fase cold. O objetivo é ver o comportamento completo do ciclo de vida antes da deleção.
+ 
+> **Pré-requisito**: os nodes do cluster precisam ter os roles de tier configurados (data_hot, data_warm, data_cold) conforme o Lab 4.4. Se o cluster estiver com a configuração padrão (todos os roles em todos os nodes), as actions de `migrate` do ILM ainda funcionam — o Elasticsearch simplesmente não vai mover os shards entre nodes diferentes porque todos têm todos os roles. O comportamento do ciclo de vida é o mesmo.
+ 
+---
+ 
+### Passo 1 — Criar a policy completa
+ 
+```json
+PUT /_ilm/policy/policy-logs-completa
+{
+  "policy": {
+    "phases": {
+      "hot": {
+        "min_age": "0ms",
+        "actions": {
+          "rollover": {
+            "max_age": "2m",
+            "max_docs": 10,
+            "max_primary_shard_size": "50gb"
+          },
+          "set_priority": { "priority": 100 }
+        }
+      },
+      "warm": {
+        "min_age": "3m",
+        "actions": {
+          "set_priority": { "priority": 50 },
+          "readonly": {},
+          "forcemerge": { "max_num_segments": 1 },
+          "allocate": { "number_of_replicas": 1 }
+        }
+      },
+      "cold": {
+        "min_age": "6m",
+        "actions": {
+          "set_priority": { "priority": 0 },
+          "allocate": { "number_of_replicas": 0 }
+        }
+      },
+      "delete": {
+        "min_age": "10m",
+        "actions": {
+          "delete": {}
+        }
+      }
+    }
+  }
+}
+```
+ 
+Explicação das ações adicionais em relação ao Lab 1:
+ 
+- **`readonly`** na fase warm: após o rollover, o índice nunca mais vai receber escritas — torná-lo readonly explicita isso e protege contra escritas acidentais
+- **`forcemerge`** com `max_num_segments: 1`: compacta todos os segments em um único, o que melhora a performance de leitura e elimina o overhead de múltiplos segments pequenos
+- **`allocate: number_of_replicas: 1`** no warm: mantém a réplica ainda disponível para leitura paralela
+- **`allocate: number_of_replicas: 0`** no cold: remove a réplica para economizar disco — os dados raramente são consultados nessa fase, então não faz sentido manter a cópia
+ 
+---
+ 
+### Passo 2 — Criar o index template
+ 
+```json
+PUT /_index_template/template-logs-completa
+{
+  "index_patterns": ["logs-completa-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "index.lifecycle.name": "policy-logs-completa",
+      "index.lifecycle.rollover_alias": "logs-completa"
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "mensagem":   { "type": "text" },
+        "nivel":      { "type": "keyword" },
+        "servico":    { "type": "keyword" }
+      }
+    }
+  }
+}
+```
+ 
+---
+ 
+### Passo 3 — Criar o índice inicial
+ 
+```json
+PUT /logs-completa-000001
+{
+  "aliases": {
+    "logs-completa": {
+      "is_write_index": true
+    }
+  }
+}
+```
+ 
+---
+ 
+### Passo 4 — Inserir documentos e acompanhar o ciclo completo
+ 
+```json
+POST /_bulk
+{ "index": { "_index": "logs-completa" } }
+{ "@timestamp": "2026-05-01T10:00:00Z", "mensagem": "Serviço iniciado", "nivel": "INFO", "servico": "api-gateway" }
+{ "index": { "_index": "logs-completa" } }
+{ "@timestamp": "2026-05-01T10:01:00Z", "mensagem": "Conexão estabelecida", "nivel": "INFO", "servico": "auth-service" }
+{ "index": { "_index": "logs-completa" } }
+{ "@timestamp": "2026-05-01T10:02:00Z", "mensagem": "Timeout na chamada ao banco", "nivel": "ERROR", "servico": "api-gateway" }
+{ "index": { "_index": "logs-completa" } }
+{ "@timestamp": "2026-05-01T10:03:00Z", "mensagem": "Retry bem-sucedido", "nivel": "WARN", "servico": "api-gateway" }
+{ "index": { "_index": "logs-completa" } }
+{ "@timestamp": "2026-05-01T10:04:00Z", "mensagem": "Cache invalidado", "nivel": "DEBUG", "servico": "cache-service" }
+```
+ 
+Acompanhe as transições com:
+ 
+```json
+GET /logs-completa-*/_ilm/explain
+```
+ 
+Observe como o índice transita pelo hot → warm → cold → delete ao longo dos minutos configurados. Em cada fase, verifique também o número de réplicas:
+ 
+```json
+GET /_cat/indices/logs-completa-*?v&h=index,pri,rep,status,health
+```
+ 
+---
+ 
+### Passo 5 — Limpeza
+ 
+```json
+PUT /_cluster/settings
+{
+  "persistent": {
+    "action.destructive_requires_name": false
+  }
+}
+```
+ 
+```json
+DELETE /logs-completa-*
+DELETE /_index_template/template-logs-completa
+DELETE /_ilm/policy/policy-logs-completa
+```
+ 
+```json
+PUT /_cluster/settings
+{
+  "persistent": {
+    "action.destructive_requires_name": null
+  }
+}
+```
+ 
+---
+ 
+## 5.4 - Laboratório 3: simulando e resolvendo erros de ILM
+ 
+Um dos cenários mais comuns em produção é o ILM travar em um step com erro. Vamos simular essa situação e ver como diagnosticar e resolver.
+ 
+### Por que o ILM pode travar?
+ 
+Os erros mais frequentes de ILM em produção são:
+ 
+| Situação | Causa | Solução |
+|----------|-------|---------|
+| Rollover não acontece | Índice não tem o alias configurado como `is_write_index` | Recriar o alias corretamente |
+| Rollover não acontece | Index template não tem o `rollover_alias` configurado | Corrigir o template e recriar o índice |
+| `forcemerge` trava | Node com disco insuficiente | Liberar espaço ou mover o índice para outro node |
+| `shrink` falha | Índice não está em read-only | Adicionar a action `readonly` antes do `shrink` na policy |
+| `allocate` falha | Não há nodes com o tier configurado | Configurar os roles nos nodes conforme a arquitetura Hot-Warm-Cold |
+| Fase não avança | `min_age` não foi atingido | Aguardar ou usar `_ilm/move` para forçar a transição |
+ 
+### Simulando um erro — alias ausente
+ 
+Vamos criar um índice **sem o alias correto** e observar o que o ILM reporta:
+ 
+```json
+PUT /logs-erro-000001
+```
+ 
+```json
+PUT /_index_template/template-logs-erro
+{
+  "index_patterns": ["logs-erro-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "index.lifecycle.name": "policy-logs-completa",
+      "index.lifecycle.rollover_alias": "logs-erro"
+    }
+  }
+}
+```
+ 
+O índice foi criado, o template está configurado, mas o alias `logs-erro` com `is_write_index: true` não existe. Insira um documento e aguarde o ILM tentar o rollover:
+ 
+```json
+POST /logs-erro-000001/_doc
+{
+  "@timestamp": "2026-05-01T10:00:00Z",
+  "mensagem": "Teste de erro ILM"
+}
+```
+ 
+Após alguns segundos, consulte o estado do ILM:
+ 
+```json
+GET /logs-erro-000001/_ilm/explain
+```
+ 
+Você verá o campo `step_info` com um erro descrevendo que o alias não está configurado. Para ver só índices com erro em todo o cluster:
+ 
+```json
+GET /*/_ilm/explain?only_errors=true
+```
+ 
+### Resolvendo o erro
+ 
+Adicione o alias correto ao índice:
+ 
+```json
+POST /_aliases
+{
+  "actions": [
+    {
+      "add": {
+        "index": "logs-erro-000001",
+        "alias": "logs-erro",
+        "is_write_index": true
+      }
+    }
+  ]
+}
+```
+ 
+Agora instrua o ILM a tentar novamente:
+ 
+```json
+POST /logs-erro-000001/_ilm/retry
+```
+ 
+Verifique que o erro foi resolvido:
+ 
+```json
+GET /logs-erro-000001/_ilm/explain
+```
+ 
+### Limpeza
+ 
+```json
+PUT /_cluster/settings
+{ "persistent": { "action.destructive_requires_name": false } }
+```
+ 
+```json
+DELETE /logs-erro-*
+DELETE /_index_template/template-logs-erro
+```
+ 
+```json
+PUT /_cluster/settings
+{ "persistent": { "action.destructive_requires_name": null } }
+```
+ 
+---
+ 
+## 5.5 - Gerenciando policies via Kibana
  
 Além da API, é possível criar e gerenciar ILM policies diretamente pelo Kibana, sem escrever JSON. O caminho é:
  
@@ -403,7 +739,29 @@ Selecione o template desejado e edite a seção **Index settings** adicionando:
  
 ---
  
-## 5.4 - Operações úteis de ILM no dia a dia
+## 5.6 - Boas práticas de ILM
+ 
+**Nomeie policies de forma descritiva**: `policy-logs-nginx-30d` é mais claro do que `policy1`. O nome deve comunicar o tipo de dado e o período de retenção.
+ 
+**Não reutilize a mesma policy para dados com requisitos diferentes**: logs de aplicação e eventos de segurança podem ter retenções e tiers diferentes. Crie uma policy para cada caso de uso.
+ 
+**Sempre teste com timers curtos antes de ir para produção**: configure `max_age` em minutos e `min_age` em segundos para validar o comportamento completo do ciclo de vida antes de ajustar para dias e semanas.
+ 
+**Use `wait_for_snapshot` na fase delete**: em ambientes onde compliance é importante, nunca delete sem garantir que o snapshot foi executado. A action `wait_for_snapshot` integra o ILM com o SLM (Snapshot Lifecycle Management) e só deleta após confirmar que o backup existe.
+ 
+**Monitore índices com erro regularmente**:
+ 
+```json
+GET /*/_ilm/explain?only_errors=true
+```
+ 
+Em produção, esse endpoint deve fazer parte do monitoramento da stack — um índice travado no ILM significa que dados estão acumulando em disco sem passar pelo ciclo esperado.
+ 
+**Cuidado com `shrink` em produção**: o shrink requer que todos os shards do índice estejam no mesmo node antes de executar. Em clusters grandes, isso pode causar movimentação significativa de dados. Avalie se o benefício de reduzir o número de shards justifica o custo operacional.
+ 
+---
+ 
+## 5.7 - Operações úteis de ILM no dia a dia
  
 **Listar todas as policies:**
  
@@ -449,7 +807,7 @@ POST /_ilm/start
  
 ---
  
-## 5.5 - Curator: alternativa open source ao ILM
+## 5.8 - Curator: alternativa open source ao ILM
  
 O **Curator** é uma ferramenta open source mantida pela Elastic para gerenciar o ciclo de vida de índices via linha de comando. Antes do ILM existir (versão 6.6), o Curator era a principal forma de automatizar tarefas como deleção de índices antigos, force merge e snapshot.
  
