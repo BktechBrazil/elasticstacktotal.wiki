@@ -18,6 +18,36 @@ O Kibana 9.x organiza as funcionalidades em grandes grupos acessíveis pelo menu
  
 ---
  
+## 8.1.1 - Instalando os Sample Data do Kibana
+ 
+O Kibana vem com três conjuntos de dados de exemplo prontos para uso, que incluem dados realistas, Data Views, dashboards pré-construídos e até workpads do Canvas. São a forma mais rápida de explorar as funcionalidades do Kibana sem precisar configurar ingestão de dados.
+ 
+**Os três conjuntos disponíveis:**
+ 
+| Dataset | Índice | O que contém |
+|---------|--------|-------------|
+| **Sample web logs** | `kibana_sample_data_logs` | Logs de acesso web com IP, URL, status HTTP, localização geográfica e tempo de resposta |
+| **Sample flight data** | `kibana_sample_data_flights` | Dados de voos com origem, destino, companhia aérea, atraso, preço de ticket e coordenadas |
+| **Sample eCommerce orders** | `kibana_sample_data_ecommerce` | Pedidos de e-commerce com produto, cliente, valor, categoria e data |
+ 
+**Como instalar:**
+ 
+1. No Kibana, acesse **Menu → Integrations** (ou use a busca global e pesquise por "Integrations")
+2. No campo de busca de integrações, pesquise por **Sample Data**
+3. Clique em **Sample Data** para abrir a página
+4. Nas versões 9.0 a 9.3, expanda a seção **Other sample data sets** para ver os conjuntos disponíveis
+5. Clique em **Add data** em cada conjunto que quiser instalar
+ 
+Após a instalação, cada conjunto cria automaticamente:
+- O índice com os dados
+- A Data View correspondente
+- Dashboards prontos para exploração
+- Workpads do Canvas (no caso do eCommerce)
+ 
+> Os dados dos sample sets têm timestamps relativos à data de instalação — incluindo dados no futuro. Isso é intencional para que os dashboards sempre exibam dados recentes independentemente de quando foram instalados.
+ 
+---
+ 
 ## 8.2 - Discover
  
 O Discover é o ponto de partida para exploração de dados no Kibana. Ele permite buscar, filtrar e inspecionar documentos armazenados nos índices do Elasticsearch em tempo real, sem precisar escrever queries manualmente.
@@ -42,13 +72,24 @@ status: 200 and url: "/api/*"
  
 ### Lab — explorando dados com o Discover
  
+> **Pré-requisito**: os sample data do Kibana precisam estar instalados antes deste lab. Veja as instruções na seção 8.1.1 abaixo.
+ 
 1. Acesse **Menu → Discover**
-2. Selecione a Data View correspondente aos índices `filebeat-*` ou `metricbeat-*` (criados no lab da seção 7)
-3. Ajuste o seletor de tempo para **Last 1 hour**
-4. Observe o histograma e a lista de documentos
-5. Na barra de busca, filtre por um campo específico usando KQL — por exemplo: `host.name: "web-server-01"`
-6. Adicione colunas relevantes à tabela clicando no ícone ao lado dos campos no painel esquerdo
-7. Salve a busca com um nome descritivo clicando em **Save**
+2. Selecione a Data View **Kibana Sample Data Logs** (`kibana_sample_data_logs`)
+3. Ajuste o seletor de tempo para **Last 7 days**
+4. Observe o histograma — identifique picos e quedas no volume de logs ao longo do período
+5. Na barra de busca, filtre usando KQL:
+   ```
+   response: 404
+   ```
+6. Observe quantos documentos de erro 404 existem no período
+7. Tente um filtro mais complexo:
+   ```
+   response: 404 and geo.src: "CN"
+   ```
+8. Adicione as colunas `clientip`, `response` e `url` à tabela clicando no ícone ao lado de cada campo no painel esquerdo
+9. Expanda um documento clicando na seta à esquerda para ver todos os campos disponíveis
+10. Salve a busca com o nome `erros-404-china` clicando em **Save**
  
 ---
  
@@ -81,16 +122,26 @@ Dashboards podem ser:
 - **Exportados como PDF ou PNG**: via **Share → Export** (requer funcionalidade de Reporting habilitada)
 - **Incorporados em páginas externas**: via iframe com o link de embed gerado pelo Kibana
  
-### Lab — criando um dashboard básico
+### Lab — criando um dashboard com dados de voos
+ 
+> Usa o sample data **Kibana Sample Data Flights** (`kibana_sample_data_flights`).
  
 1. Acesse **Menu → Dashboards → Create dashboard**
 2. Clique em **Add panel → Lens**
-3. No Lens, selecione a Data View, arraste o campo `@timestamp` para o eixo X e um campo numérico (como `system.cpu.total.pct`) para o eixo Y
-4. Selecione o tipo de gráfico **Line**
-5. Clique em **Save and return**
-6. Adicione um segundo painel com **Add panel → Lens**, desta vez crie um gráfico de barras agrupadas por `host.name`
-7. Adicione um painel **Markdown** com um título descritivo
-8. Salve o dashboard com um nome
+3. No Lens, selecione a Data View **Kibana Sample Data Flights**
+4. Arraste o campo `timestamp` para o eixo X e `FlightDelayMin` (Average) para o eixo Y
+5. Selecione o tipo de gráfico **Line** — você verá o atraso médio de voos ao longo do tempo
+6. Clique em **Save and return**
+7. Adicione um segundo painel: **Add panel → Lens**
+   - Crie um gráfico de barras com `Carrier` no eixo X e contagem de documentos no eixo Y
+   - Ordene pelo maior número de voos
+8. Adicione um terceiro painel: **Add panel → Lens**
+   - Selecione o tipo **Metric**
+   - Arraste `AvgTicketPrice` com agregação **Average** — exibe o preço médio dos tickets
+9. Adicione um painel **Markdown** com o título `## Dashboard de Voos`
+10. Aplique um filtro global no dashboard clicando em **Add filter**: `Cancelled: false`
+11. Observe como todos os painéis respondem ao filtro simultaneamente
+12. Salve o dashboard com o nome `Análise de Voos`
  
 ---
  
@@ -278,13 +329,16 @@ A gestão de controle de acesso do Elastic Stack é feita pelo Kibana via Roles 
 ### Lab — criando um usuário com acesso restrito
  
 1. Acesse **Menu → Stack Management → Security → Roles → Create role**
-2. Defina um nome para a role (ex: `role_readonly_filebeat`)
-3. Em **Index privileges**, adicione o padrão `filebeat-*` e marque apenas `read` e `view_index_metadata`
+2. Defina um nome para a role: `role_readonly_logs`
+3. Em **Index privileges**, adicione o padrão `kibana_sample_data_logs` e marque apenas `read` e `view_index_metadata`
 4. Em **Kibana privileges**, selecione o Space `Default` e marque `Read` para **Discover** e **Dashboard**
 5. Salve a role
 6. Acesse **Stack Management → Security → Users → Create user**
-7. Preencha nome, senha e associe a role criada
-8. Em uma aba anônima, acesse o Kibana com o novo usuário e verifique que ele consegue ver o Discover mas não consegue acessar o Stack Management
+7. Preencha nome `usuario_restrito`, senha e associe a role `role_readonly_logs`
+8. Em uma aba anônima, acesse o Kibana com o novo usuário e verifique:
+   - Consegue acessar o Discover e ver os dados de logs
+   - Não consegue acessar o Stack Management
+   - Não consegue ver dados de outros índices como `kibana_sample_data_flights`
  
 ---
  
