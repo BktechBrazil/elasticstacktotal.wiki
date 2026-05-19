@@ -194,6 +194,97 @@ O Maps é a ferramenta de visualização geoespacial do Kibana. Permite criar ma
  
 ---
  
+### Lab — criando um mapa de rotas de voos e heatmap de acessos web
+ 
+Este lab usa os dois sample data com campos geoespaciais: **Flights** (rotas de voos) e **Web Logs** (localização dos visitantes).
+ 
+#### Parte 1 — Mapa de rotas de voos com clusters de destino
+ 
+**Passo 1 — Criar o mapa:**
+ 
+1. Acesse **Menu → Analytics → Maps → Create map**
+2. O mapa base (tile layer) já estará visível. Ajuste o seletor de tempo para **Last 7 days**
+ 
+**Passo 2 — Adicionar a camada de destinos como clusters:**
+ 
+1. Clique em **Add layer**
+2. Selecione **Clusters and grids**
+3. Selecione a Data View **Kibana Sample Data Flights**
+4. No campo **Geospatial field**, selecione `DestLocation`
+5. Clique em **Add and continue**
+6. Em **Layer settings**, defina o nome como `Destinos`
+7. Em **Scaling**, mantenha o tipo **Clusters** — isso agrupará destinos próximos em um único marcador com a contagem de voos
+8. Clique em **Save & close**
+ 
+**Passo 3 — Adicionar a camada de origens como pontos:**
+ 
+1. Clique em **Add layer**
+2. Selecione **Documents**
+3. Selecione a Data View **Kibana Sample Data Flights**
+4. No campo **Geospatial field**, selecione `OriginLocation`
+5. Clique em **Add and continue**
+6. Em **Layer settings**, defina o nome como `Origens`
+7. Em **Tooltip fields**, adicione os campos `Origin`, `Carrier` e `FlightNum` — esses campos aparecerão ao clicar em um ponto
+8. Clique em **Save & close**
+ 
+**Passo 4 — Explorar o mapa:**
+ 
+- Faça zoom em uma região com muitos pontos — os clusters se quebram em pontos individuais à medida que você aproxima
+- Clique em um ponto de origem para ver as informações do voo no tooltip
+- Clique em um cluster para ver quantos voos têm destino naquela área
+ 
+**Passo 5 — Adicionar um filtro geográfico:**
+ 
+1. Na barra de ferramentas do mapa, clique no ícone de retângulo (Draw to filter)
+2. Desenhe um retângulo sobre a Europa
+3. O mapa filtrou para mostrar apenas origens na área selecionada
+4. Observe que o contador de documentos no canto inferior mudou
+5. Remova o filtro clicando no X ao lado do filtro geográfico na barra superior
+ 
+**Passo 6 — Salvar o mapa:**
+ 
+1. Clique em **Save** no canto superior direito
+2. Nomeie como `Mapa de Voos`
+3. Marque **Add to dashboard** se quiser incluir no dashboard criado anteriormente
+ 
+---
+ 
+#### Parte 2 — Heatmap de visitantes nos logs web
+ 
+**Passo 1 — Criar um novo mapa:**
+ 
+1. **Menu → Analytics → Maps → Create map**
+2. Ajuste o seletor de tempo para **Last 7 days**
+ 
+**Passo 2 — Adicionar o heatmap:**
+ 
+1. Clique em **Add layer**
+2. Selecione **Heat map**
+3. Selecione a Data View **Kibana Sample Data Logs**
+4. No campo **Geospatial field**, selecione `geo.coordinates`
+5. Clique em **Add and continue**
+6. Em **Layer settings**, defina o nome como `Intensidade de acessos`
+7. Ajuste a opacidade para **0.8** para melhor visualização
+8. Clique em **Save & close**
+ 
+**Passo 3 — Adicionar filtro por erros:**
+ 
+1. Na barra de filtros, clique em **Add filter**
+2. Defina: campo `response`, operador `is`, valor `404`
+3. O heatmap agora mostra de onde vêm os acessos que resultaram em erro 404
+ 
+**Passo 4 — Comparar com acessos normais:**
+ 
+1. Desative o filtro de 404 clicando no toggle do filtro
+2. O heatmap voltou a mostrar todos os acessos
+3. Compare a distribuição geográfica — erros 404 têm padrão diferente dos acessos normais?
+ 
+**Passo 5 — Salvar:**
+ 
+Salve o mapa como `Heatmap de Acessos Web`.
+ 
+---
+ 
 ## 8.6 - Machine Learning
  
 O módulo de Machine Learning do Kibana permite criar e monitorar jobs de análise automática de dados — sem necessidade de conhecimento avançado em ciência de dados.
@@ -215,11 +306,76 @@ Permite aplicar algoritmos de machine learning supervisionados e não supervisio
 - **Regressão**: prever um valor numérico (ex: preço estimado de um imóvel)
 - **Detecção de outliers**: identificar documentos que fogem significativamente dos demais
  
-### Acesso
- 
-**Menu → Analytics → Machine Learning → Anomaly Detection → Create job**
- 
 > O Machine Learning requer nós com o role `ml` no cluster e está disponível na subscrição Enterprise.
+ 
+---
+ 
+### Lab — criando um job de Anomaly Detection com os web logs
+ 
+Neste lab vamos criar um job de detecção de anomalias que monitora o volume de requisições por hora nos logs web, identificando períodos com comportamento fora do padrão.
+ 
+**Passo 1 — Acessar o Machine Learning:**
+ 
+1. Acesse **Menu → Analytics → Machine Learning**
+2. Clique na aba **Anomaly Detection**
+3. Clique em **Create job**
+ 
+**Passo 2 — Selecionar os dados:**
+ 
+1. Selecione a Data View **Kibana Sample Data Logs**
+2. O Kibana vai analisar os dados e mostrar um preview da distribuição temporal
+3. Ajuste o seletor de tempo para cobrir o período completo dos sample data — use **Last 30 days** ou defina manualmente
+4. Clique em **Next**
+ 
+**Passo 3 — Escolher o tipo de job:**
+ 
+O Kibana oferece três tipos de wizard:
+ 
+- **Single metric**: monitora uma única métrica. Mais simples e mais fácil de interpretar.
+- **Multi metric**: monitora várias métricas ao mesmo tempo, com particionamento por um campo.
+- **Population**: detecta comportamento anômalo de entidades individuais comparando com o grupo.
+ 
+Selecione **Single metric** para este lab.
+ 
+**Passo 4 — Configurar o job:**
+ 
+1. Em **Aggregation**, selecione `Count` — vamos monitorar o volume de documentos por janela de tempo
+2. Em **Bucket span**, defina `1h` — o job vai analisar o volume de requisições a cada 1 hora
+3. O preview do gráfico mostra o volume histórico — observe se há padrões visíveis (picos diários, quedas nos fins de semana)
+4. Clique em **Next**
+ 
+**Passo 5 — Nomear e criar o job:**
+ 
+1. Defina o **Job ID** como `web-logs-volume-anomaly`
+2. Em **Job description**, escreva: `Detecção de anomalias no volume de requisições por hora`
+3. Marque **Enable model plot** — isso permite visualizar o intervalo esperado no gráfico além dos pontos de anomalia
+4. Clique em **Next** → **Next** → **Create job and start datafeed**
+ 
+**Passo 6 — Acompanhar o processamento:**
+ 
+O job vai processar os dados históricos. Acompanhe o progresso na barra que aparece após a criação. Dependendo do volume de dados, pode levar de alguns segundos a alguns minutos.
+ 
+**Passo 7 — Visualizar os resultados:**
+ 
+1. Quando o processamento terminar, clique em **View results**
+2. O **Single Metric Viewer** vai abrir mostrando:
+   - A linha azul: o volume real de requisições por hora
+   - A área sombreada: o intervalo esperado pelo modelo (banda de confiança)
+   - Os pontos coloridos: anomalias detectadas (azul = baixa severidade, amarelo = média, vermelho = alta)
+3. Clique em um ponto de anomalia para ver os detalhes: valor observado, valor esperado, score e hora exata
+ 
+**Passo 8 — Explorar o Anomaly Explorer:**
+ 
+1. Clique em **Anomaly Explorer** no menu lateral do Machine Learning
+2. O swimlane mostra as anomalias ao longo do tempo em uma grade de cores
+3. Clique em uma célula colorida para ver o detalhamento das anomalias naquele período
+4. No painel inferior, os documentos mais influentes para cada anomalia são listados — você consegue investigar o que causou o pico ou queda
+ 
+**Passo 9 — Visualizar o intervalo esperado vs. real:**
+ 
+No Single Metric Viewer, a área sombreada representa o que o modelo aprendeu como "normal". Quando o volume sai dessa banda — para cima ou para baixo — o job registra uma anomalia. Isso é o que diferencia a detecção de anomalias de um simples threshold fixo: o modelo se adapta aos padrões sazonais dos dados (mais tráfego de manhã, menos à noite, variações de dia da semana).
+ 
+> **Nota**: os sample data incluem jobs de ML pré-configurados que são instalados junto com os dados. Em **Anomaly Detection → Jobs**, você pode ver esses jobs e comparar com o que criamos manualmente. A configuração dos jobs pré-construídos é uma boa referência para entender as melhores práticas.
  
 ---
  
