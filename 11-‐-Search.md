@@ -1,4 +1,4 @@
-## 11.1 - O quarto pilar: Elasticsearch como plataforma de Search AI
+## 11.1 - Elasticsearch como plataforma de Search AI
  
 O Elastic Stack é organizado em torno de quatro soluções: **Observabilidade**, **Segurança**, **Search** e a infraestrutura que sustenta todas elas. Este capítulo cobre o pilar Search com foco nas funcionalidades de inteligência artificial do Elasticsearch 9.x.
  
