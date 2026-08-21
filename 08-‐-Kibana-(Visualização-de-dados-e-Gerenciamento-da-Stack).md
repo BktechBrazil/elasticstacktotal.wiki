@@ -85,7 +85,7 @@ status: 200 and url: "/api/*"
 6. Observe quantos documentos de erro 404 existem no período
 7. Tente um filtro mais complexo:
    ```
-   response: 404 and geo.src: "CN"
+   response : 404 AND request : *kibana*
    ```
 8. Adicione as colunas `clientip`, `response` e `url` à tabela clicando no ícone ao lado de cada campo no painel esquerdo
 9. Expanda um documento clicando na seta à esquerda para ver todos os campos disponíveis
