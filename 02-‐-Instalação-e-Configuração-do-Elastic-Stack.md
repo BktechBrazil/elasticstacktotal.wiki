@@ -539,7 +539,7 @@ O parâmetro `?v` adiciona cabeçalhos às colunas. O parâmetro `?help` lista t
 | `/_cat/nodes` | Lista de nodes com uso de CPU, memória e heap | `GET /_cat/nodes?v` |
 | `/_cat/indices` | Lista de índices com tamanho, número de documentos e status | `GET /_cat/indices?v` |
 | `/_cat/shards` | Distribuição de shards por node e índice | `GET /_cat/shards?v` |
-| `/_cat/cluster_manager` | Informações sobre o node eleito como cluster manager | `GET /_cat/cluster_manager?v` |
+| `/_cat/_cat/master` | Informações sobre o node eleito como cluster manager | `GET /_cat/master?v` |
 | `/_cat/allocation` | Espaço em disco usado e disponível por node | `GET /_cat/allocation?v` |
 | `/_cat/count` | Total de documentos em um ou mais índices | `GET /_cat/count/nome-do-indice?v` |
 | `/_cat/recovery` | Status de recuperação de shards após falha ou realocação | `GET /_cat/recovery?v` |
