@@ -86,7 +86,7 @@ GET /_cat/nodes?v&h=name,version,node.role,master
 
 Confirme os três nós na versão `9.4.0`, sem primárias indisponíveis, e pelo menos um nó com o papel `ingest`, representado por `i`. Conclua a restauração dos papéis e da alocação do capítulo 4 antes de prosseguir.
 
-> **Convenção de usuários nos laboratórios:** comandos de sistema (pacotes, serviços, `/etc`, Elastic Agent) rodam como `root`; os componentes instalados por `.tar.gz` em `/opt/elastic` (Elasticsearch, Kibana, Logstash) rodam como `elastic`. Sempre que for preciso trocar de usuário, o bloco começa com o comando de troca. Em caso de dúvida, confira com `whoami`.
+> **Convenção de usuários nos laboratórios:** comandos de sistema (pacotes, serviços, `/etc`, Elastic Agent) rodam como `root`; os componentes instalados por `.tar.gz` em `/opt/elastic` (Elasticsearch, Kibana, Logstash) rodam como `elastic`. Sempre que for preciso trocar de usuário, o bloco começa com o comando de troca.
 >
 > Como no capítulo 2, entramos como `root` com `sudo -i` e, a partir do `root`, passamos ao `elastic` com `su - elastic`. Para voltar ao `root`, use `exit`. Evite `su - root` (exige a senha do `root`, normalmente não definida no Ubuntu) e `su - elastic` a partir do seu usuário comum (exige uma senha que o usuário `elastic` não tem).
 
@@ -95,7 +95,6 @@ Abra um terminal na VM, entre como `root` e depois como `elastic` para testar as
 ```bash
 sudo -i
 su - elastic
-whoami
 
 curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
   -u elastic https://localhost:9200
@@ -111,10 +110,9 @@ Para instalar pacotes e administrar serviços, volte ao `root`. Mantenha esse us
 
 ```bash
 exit
-whoami
 ```
 
-O `whoami` deve exibir `root`. O `exit` encerra a sessão do `elastic` aberta com `su - elastic` e retorna à sessão `root` aberta com `sudo -i`.
+O `exit` encerra a sessão do `elastic` aberta com `su - elastic` e retorna à sessão `root` aberta com `sudo -i`.
 
 Baixe e confira os pacotes:
 
@@ -443,7 +441,6 @@ A chave de encrypted saved objects é necessária para os recursos que armazenam
 Se alterou o `kibana.yml`, reinicie o Kibana e aguarde seu retorno antes de abrir Fleet. Como `root`, pare o processo:
 
 ```bash
-whoami
 pkill -f "kibana"
 sleep 5
 ps aux | grep -i [k]ibana
@@ -455,22 +452,20 @@ Inicie o Kibana em background com o usuário `elastic`, como no capítulo 2. O K
 
 ```bash
 su - elastic
-whoami
 cd /opt/elastic/kibana
 ./bin/kibana &
 ```
 
-O `whoami` deve exibir `elastic`.
-
-Ainda como `elastic`, confira o processo e aguarde a interface responder:
+Ainda como `elastic`, confira o processo:
 
 ```bash
 ps aux | grep -i [k]ibana
+```
 
-until curl -sf -o /dev/null http://localhost:5601/login; do
-  echo "Aguardando o Kibana..."; sleep 5
-done
-echo "Kibana disponivel"
+Aguarde cerca de um minuto e teste a resposta do Kibana. `302` com redirecionamento para `/login` indica que ele voltou; `503` indica que ainda está iniciando:
+
+```bash
+curl -I http://localhost:5601
 ```
 
 Em caso de demora ou erro, acompanhe o log configurado no capítulo 2:
@@ -483,128 +478,55 @@ Volte para o usuário `root` para continuar o laboratório:
 
 ```bash
 exit
-whoami
 ```
 
-O `whoami` deve exibir `root`.
+### 6.3.2 Conferindo a conexão com o Elasticsearch
 
-### 6.3.2 Preparando o certificado do Fleet Server com a CA do Elasticsearch
+Neste laboratório usaremos a opção **Quick Start** do Kibana. Nela, o Kibana gera automaticamente a política do Fleet Server e o service token, e o Elastic Agent gera um certificado autoassinado para o Fleet Server na porta 8220. A documentação oficial indica o Quick Start para testes e desenvolvimento; para um cenário mais próximo de produção, com certificados próprios, veja a alternativa na seção 6.3.6. [Fleet Server self-managed](https://www.elastic.co/docs/reference/fleet/add-fleet-server-on-prem).
 
-Os Elastic Agents se conectam ao Fleet Server por HTTPS na porta 8220. Para isso, o Fleet Server precisa de um certificado próprio, assinado por uma CA em que os agentes confiem. [TLS para Fleet Server e outputs](https://www.elastic.co/docs/reference/fleet/secure-connections).
-
-Assim como no Lab 1, vamos **reaproveitar a CA que o Elasticsearch criou automaticamente no capítulo 2**. Ela já existe e já é confiada pelos Beats e pelo Logstash:
-
-| Arquivo em `/opt/elastic/elastic-node1/config/certs/` | Conteúdo |
-|---|---|
-| `http_ca.crt` | Certificado público da CA, o mesmo usado no Lab 1 |
-| `http.p12` | Certificado HTTP do node1 e, com o alias `http_ca`, **o certificado e a chave privada da CA** |
-
-Usaremos a chave da CA uma única vez, para assinar o certificado do Fleet Server. Como resultado, **uma única CA (`http_ca.crt`) valida tanto o Elasticsearch quanto o Fleet Server**.
-
-Como `root`, defina as variáveis e crie o diretório:
+O Elasticsearch continua usando HTTPS com a CA gerada automaticamente no capítulo 2. O Fleet Server confiará nessa CA pelo seu fingerprint SHA-256. Como `root`, confira a conexão:
 
 ```bash
-ES1=/opt/elastic/elastic-node1
-FLEET_CERTS=/opt/elastic/fleet/certs
-VM_IP=$(hostname -I | awk '{print $1}')
-echo "IP da VM: ${VM_IP}  Hostname: $(hostname)"
-
-install -d -m 0700 "${FLEET_CERTS}"
+curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
+  -u elastic https://localhost:9200/_cluster/health?pretty
 ```
 
-Leia a senha do `http.p12`, gravada pela autoconfiguração no keystore do Elasticsearch:
-
-```bash
-P12_PASS=$(sudo -u elastic "${ES1}/bin/elasticsearch-keystore" show \
-  xpack.security.http.ssl.keystore.secure_password)
-```
-
-Copie apenas a entrada `http_ca` (certificado e chave da CA) para um arquivo temporário, usando o `keytool` do JDK que acompanha o Elasticsearch:
-
-```bash
-"${ES1}/jdk/bin/keytool" -list -keystore "${ES1}/config/certs/http.p12" \
-  -storetype PKCS12 -storepass "${P12_PASS}"
-
-"${ES1}/jdk/bin/keytool" -importkeystore \
-  -srckeystore "${ES1}/config/certs/http.p12" -srcstoretype PKCS12 \
-  -srcstorepass "${P12_PASS}" -srcalias http_ca \
-  -destkeystore "${FLEET_CERTS}/http_ca_tmp.p12" -deststoretype PKCS12 \
-  -deststorepass "${P12_PASS}"
-```
-
-No primeiro comando, confirme que existem as entradas `http` e `http_ca`, ambas do tipo `PrivateKeyEntry`.
-
-Emita o certificado do Fleet Server. O SAN (Subject Alternative Name) precisa conter todos os nomes e IPs que os agentes usarão na URL do Fleet Server:
-
-```bash
-"${ES1}/bin/elasticsearch-certutil" cert \
-  --ca "${FLEET_CERTS}/http_ca_tmp.p12" \
-  --ca-pass "${P12_PASS}" \
-  --name fleet-server \
-  --dns "localhost,$(hostname)" \
-  --ip "127.0.0.1,${VM_IP}" \
-  --days 365 \
-  --pem \
-  --out "${FLEET_CERTS}/fleet-server.zip"
-
-unzip -o "${FLEET_CERTS}/fleet-server.zip" -d "${FLEET_CERTS}"
-```
-
-Remova a cópia temporária da CA e organize os arquivos:
-
-```bash
-shred -u "${FLEET_CERTS}/http_ca_tmp.p12"
-rm -f "${FLEET_CERTS}/fleet-server.zip"
-unset P12_PASS
-
-install -m 0644 "${ES1}/config/certs/http_ca.crt" "${FLEET_CERTS}/elasticsearch-ca.crt"
-chmod 0600 "${FLEET_CERTS}/fleet-server/fleet-server.key"
-```
-
-> **A chave privada da CA nunca deve sair do servidor nem ser distribuída aos agentes.** Por isso apagamos a cópia temporária logo após a emissão. Os agentes recebem apenas o certificado público `elasticsearch-ca.crt`.
-
-Valide o certificado emitido:
-
-```bash
-openssl verify -CAfile "${FLEET_CERTS}/elasticsearch-ca.crt" \
-  "${FLEET_CERTS}/fleet-server/fleet-server.crt"
-
-openssl x509 -in "${FLEET_CERTS}/fleet-server/fleet-server.crt" \
-  -noout -subject -issuer -enddate -ext subjectAltName
-```
-
-O resultado esperado é `OK`, com o emissor `Elasticsearch security auto-configuration HTTP CA` e o SAN contendo `localhost`, o hostname, `127.0.0.1` e o IP da VM.
-
-Calcule também o fingerprint SHA-256 da CA. Ele será usado no output do Fleet caso seja necessário editá-lo (seção 6.3.3):
+Calcule o fingerprint da CA, com o comando da documentação oficial. Ele aparecerá no comando de instalação gerado pelo Kibana e será usado no output do Fleet, caso seja necessário editá-lo (seção 6.3.3):
 
 ```bash
 openssl x509 -fingerprint -sha256 -noout \
-  -in "${FLEET_CERTS}/elasticsearch-ca.crt" | \
+  -in /opt/elastic/elastic-node1/config/certs/http_ca.crt | \
   awk -F"=" '{print $2}' | sed 's/://g'
 ```
 
-**Para agentes em outras máquinas:** use na URL do Fleet Server um nome ou IP incluído no SAN (aqui, o IP da VM) e copie para esses hosts apenas o `elasticsearch-ca.crt`. Se o Fleet Server for acessado por outro nome DNS, emita o certificado novamente incluindo esse nome. `localhost` em outro servidor aponta para aquele servidor, não para a VM do treinamento.
+[Using certificate fingerprints](https://www.elastic.co/docs/reference/fleet/certificate-fingerprints).
+
+Anote o IP da VM; ele será usado na URL do Fleet Server:
+
+```bash
+hostname -I | awk '{print $1}'
+```
 
 ### 6.3.3 Configurando o Fleet no Kibana
 
-As capturas ilustram o fluxo no Kibana. A posição dos menus e os rótulos podem variar conforme a versão; utilize os endereços, certificados e comandos definidos neste laboratório.
+As capturas ilustram o fluxo no Kibana. A posição dos menus e os rótulos podem variar conforme a versão; utilize os endereços e comandos definidos neste laboratório.
 
 1. Localize **Fleet** pela busca global do Kibana.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/1.png" alt="Localização do Fleet no menu do Kibana" width="240"/>
 
 2. Em **Settings → Outputs**, confira o output Elasticsearch padrão (`default`). Como o Kibana foi configurado por enrollment token no capítulo 2, normalmente esse output já vem definido no `kibana.yml` (`xpack.fleet.outputs`), com host `https://<IP-da-VM>:9200` e o **CA trusted fingerprint** da CA do Elasticsearch. Nesse caso, ele aparece bloqueado para edição na interface e **não é preciso alterá-lo**.
-3. Somente se o output aparecer como `http://localhost:9200` ou sem fingerprint, edite-o: configure os hosts `https://localhost:9200`, `https://localhost:9201` e `https://localhost:9202` e cole no campo **Elasticsearch CA trusted fingerprint** o valor calculado na seção 6.3.2. [Using certificate fingerprints](https://www.elastic.co/docs/reference/fleet/certificate-fingerprints).
+3. Somente se o output aparecer como `http://localhost:9200` ou sem fingerprint, edite-o: configure os hosts `https://localhost:9200`, `https://localhost:9201` e `https://localhost:9202` e cole no campo **Elasticsearch CA trusted fingerprint** o valor calculado na seção 6.3.2. [Configure SSL/TLS for self-managed Fleet Servers](https://www.elastic.co/docs/reference/fleet/secure-connections).
 
-4. Em **Add Fleet Server**, selecione a opção **Advanced** e crie uma política com a integração **Fleet Server**.
+4. Em **Add Fleet Server**, mantenha a aba **Quick Start**.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/2.png" alt="Botão Add Fleet Server" width="800"/>
 
-5. Informe a URL `https://<IP-da-VM>:8220`, usando o IP da seção 6.3.2, e selecione a opção de configuração com certificados próprios. A URL precisa corresponder a um nome ou IP do SAN do certificado.
+5. Informe um nome para o Fleet Server e a URL `https://<IP-da-VM>:8220`, usando o IP anotado na seção 6.3.2. Clique em **Generate Fleet Server policy**.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/3.png" alt="Configuração do endereço do Fleet Server" width="800"/>
 
-6. Gere um **service token** para o Fleet Server e anote o **ID da política** (`--fleet-server-policy`) apresentado no comando de instalação.
+6. O Kibana cria a política `fleet-server-policy` e o **service token**. Copie o token apresentado no comando de instalação.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/4.png" alt="Preparação da política do Fleet Server" width="800"/>
 
@@ -612,7 +534,7 @@ O service token autoriza Fleet Server a se conectar ao Elasticsearch. Ele é dif
 
 ### 6.3.4 Instalando o Agent com Fleet Server
 
-O assistente apresenta as instruções de instalação. Use os valores gerados no seu ambiente e os comandos para a versão `9.4.0` abaixo, em vez de copiar versões ou tokens da captura.
+O assistente apresenta as instruções de instalação na aba **Linux Tar**. As capturas são de uma versão anterior: use os comandos abaixo para a versão `9.4.0` e os valores gerados no seu ambiente, em vez de copiar versões ou tokens da captura.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/5.png" alt="Assistente com instruções de instalação do Elastic Agent" width="800"/>
 
@@ -626,59 +548,42 @@ curl -fSLO https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-ag
 sha512sum -c elastic-agent-9.4.0-linux-x86_64.tar.gz.sha512
 ```
 
-Após o checksum indicar `OK`:
+Após o checksum indicar `OK`, extraia o pacote e execute o comando de instalação gerado pelo Kibana. Ele tem o formato abaixo; substitua os valores entre `< >`:
 
 ```bash
 tar -xzf elastic-agent-9.4.0-linux-x86_64.tar.gz
 cd elastic-agent-9.4.0-linux-x86_64
 
-VM_IP=$(hostname -I | awk '{print $1}')
-read -r -p "ID da politica Fleet Server: " FLEET_POLICY_ID
-read -r -s -p "Service token do Fleet Server: " FLEET_SERVICE_TOKEN
-printf '\n'
-
 ./elastic-agent install --install-servers \
-  --url="https://${VM_IP}:8220" \
-  --fleet-server-es=https://localhost:9200 \
-  --fleet-server-service-token="${FLEET_SERVICE_TOKEN}" \
-  --fleet-server-policy="${FLEET_POLICY_ID}" \
-  --fleet-server-es-ca=/opt/elastic/fleet/certs/elasticsearch-ca.crt \
-  --certificate-authorities=/opt/elastic/fleet/certs/elasticsearch-ca.crt \
-  --fleet-server-cert=/opt/elastic/fleet/certs/fleet-server/fleet-server.crt \
-  --fleet-server-cert-key=/opt/elastic/fleet/certs/fleet-server/fleet-server.key \
+  --fleet-server-es=https://<IP-da-VM>:9200 \
+  --fleet-server-service-token=<service-token> \
+  --fleet-server-policy=fleet-server-policy \
+  --fleet-server-es-ca-trusted-fingerprint=<fingerprint-da-CA> \
   --fleet-server-port=8220
-
-unset FLEET_SERVICE_TOKEN FLEET_POLICY_ID
 ```
 
-Confirme a instalação como serviço quando solicitado. O parâmetro `--install-servers` seleciona a distribuição de componentes que inclui Fleet Server no Elastic Agent 9.x. [Opções de instalação do Elastic Agent](https://www.elastic.co/docs/reference/fleet/install-elastic-agents).
+Confirme a instalação como serviço quando solicitado.
 
-| Parâmetro | Arquivo | Função |
-|---|---|---|
-| `--fleet-server-es-ca` | `elasticsearch-ca.crt` | CA para o Fleet Server validar o Elasticsearch |
-| `--certificate-authorities` | `elasticsearch-ca.crt` | CA para o Agent validar o Fleet Server |
-| `--fleet-server-cert` / `--fleet-server-cert-key` | `fleet-server.crt` / `fleet-server.key` | Certificado e chave apresentados pelo Fleet Server na porta 8220 |
+| Parâmetro | Função |
+|---|---|
+| `--install-servers` | Instala a distribuição do Elastic Agent 9.x que inclui o componente Fleet Server |
+| `--fleet-server-es` | URL do Elasticsearch usada pelo Fleet Server |
+| `--fleet-server-service-token` | Token que autoriza o Fleet Server no Elasticsearch |
+| `--fleet-server-policy` | Política do Fleet Server criada pelo Quick Start |
+| `--fleet-server-es-ca-trusted-fingerprint` | Fingerprint da CA do Elasticsearch (seção 6.3.2) |
+| `--fleet-server-port` | Porta em que o Fleet Server atende os agentes |
 
-Os dois parâmetros de CA apontam para o mesmo arquivo porque os dois certificados foram assinados pela mesma CA. [Comando elastic-agent install](https://www.elastic.co/docs/reference/fleet/agent-command-reference).
+Como não informamos certificados para o Fleet Server, ele gera um certificado autoassinado. [Comando elastic-agent install](https://www.elastic.co/docs/reference/fleet/agent-command-reference) e [Opções de instalação do Elastic Agent](https://www.elastic.co/docs/reference/fleet/install-elastic-agents).
 
 Confira:
 
 ```bash
 elastic-agent status
 systemctl status elastic-agent --no-pager
-curl --cacert /opt/elastic/fleet/certs/elasticsearch-ca.crt \
-  "https://$(hostname -I | awk '{print $1}'):8220/api/status"
+curl -k https://localhost:8220/api/status
 ```
 
-O `curl` deve responder sem erro de certificado, com status `HEALTHY`. Isso comprova que a cadeia CA → certificado do Fleet Server e o SAN estão corretos.
-
-**Para cadastrar agentes em outras máquinas** (fora do escopo deste laboratório), copie o `elasticsearch-ca.crt` para o host e use o enrollment token gerado em **Fleet → Add agent**, sem `--insecure`:
-
-```bash
-./elastic-agent install --url=https://<IP-da-VM>:8220 \
-  --enrollment-token=<token> \
-  --certificate-authorities=/caminho/elasticsearch-ca.crt
-```
+O `-k` é necessário porque o certificado do Fleet Server é autoassinado: a conexão é criptografada, mas a cadeia de certificados não pode ser validada.
 
 Após a conexão, o assistente confirma a configuração do Fleet Server:
 
@@ -738,6 +643,131 @@ Os nomes seguem a estrutura `<tipo>-<dataset>-<namespace>`, como `logs-system.sy
 
 **Exercício:** altere o intervalo de coleta de métricas na integração. Acompanhe a nova revisão da política em Fleet e observe o intervalo entre documentos no Discover.
 
+### 6.3.6 Alternativa: Fleet Server com certificados próprios
+
+O Quick Start gera um certificado autoassinado para o Fleet Server. Agentes em outros hosts precisam usar `--insecure` para se cadastrar, pois a cadeia de certificados não pode ser validada. Para um cenário mais próximo de produção, a documentação oficial orienta emitir um certificado próprio para o Fleet Server e instalá-lo pela aba **Advanced**. Os comandos desta seção seguem a página [Configure SSL/TLS for self-managed Fleet Servers](https://www.elastic.co/docs/reference/fleet/secure-connections).
+
+Use esta alternativa **no lugar** das seções 6.3.3 e 6.3.4. Se o Fleet Server já foi instalado pelo Quick Start, remova o Agent antes, como `root`, fora do diretório de instalação: [Uninstall Elastic Agent](https://www.elastic.co/docs/reference/fleet/uninstall-elastic-agent).
+
+```bash
+cd /tmp
+/opt/Elastic/Agent/elastic-agent uninstall
+```
+
+Em **Fleet → Agents**, remova também o agente antigo, que ficará como **Offline**.
+
+#### Gerando a CA e o certificado do Fleet Server
+
+A documentação utiliza o `elasticsearch-certutil`. Como `root`, crie o diretório dos certificados:
+
+```bash
+install -d -m 0700 /opt/elastic/fleet/certs
+cd /opt/elastic/fleet/certs
+```
+
+Gere a CA que assinará o certificado do Fleet Server:
+
+```bash
+/opt/elastic/elastic-node1/bin/elasticsearch-certutil ca --pem \
+  --out /opt/elastic/fleet/certs/fleet-ca.zip
+
+unzip /opt/elastic/fleet/certs/fleet-ca.zip -d /opt/elastic/fleet/certs
+```
+
+O arquivo contém `ca/ca.crt` (certificado da CA) e `ca/ca.key` (chave privada da CA). Guarde a chave da CA em local seguro: ela não deve ser distribuída aos agentes.
+
+Gere o certificado do Fleet Server. Em `--dns` e `--ip`, informe o nome e o IP pelos quais os agentes acessarão o Fleet Server:
+
+```bash
+/opt/elastic/elastic-node1/bin/elasticsearch-certutil cert \
+  --name fleet-server \
+  --ca-cert /opt/elastic/fleet/certs/ca/ca.crt \
+  --ca-key /opt/elastic/fleet/certs/ca/ca.key \
+  --dns $(hostname) \
+  --ip $(hostname -I | awk '{print $1}') \
+  --pem \
+  --out /opt/elastic/fleet/certs/fleet-server.zip
+
+unzip /opt/elastic/fleet/certs/fleet-server.zip -d /opt/elastic/fleet/certs
+```
+
+O arquivo contém `fleet-server/fleet-server.crt` e `fleet-server/fleet-server.key`.
+
+Copie também a CA do Elasticsearch, que o Fleet Server usará para validar a conexão com o cluster. A `http_ca.crt` gerada no capítulo 2 já está no formato PEM exigido:
+
+```bash
+cp /opt/elastic/elastic-node1/config/certs/http_ca.crt \
+  /opt/elastic/fleet/certs/elasticsearch-ca.crt
+ls -lR /opt/elastic/fleet/certs
+```
+
+Os arquivos usados na instalação são:
+
+| Arquivo | Função |
+|---|---|
+| `ca/ca.crt` | CA que os agentes usam para validar o Fleet Server |
+| `fleet-server/fleet-server.crt` | Certificado apresentado pelo Fleet Server |
+| `fleet-server/fleet-server.key` | Chave privada do certificado do Fleet Server |
+| `elasticsearch-ca.crt` | CA que o Fleet Server usa para validar o Elasticsearch |
+
+#### Configurando o Fleet e instalando o Fleet Server
+
+1. Em **Fleet → Settings**, em **Fleet Server hosts**, cadastre `https://<IP-da-VM>:8220`. A URL precisa corresponder ao nome ou IP informado no certificado.
+2. Confira o output padrão do Elasticsearch, como na seção 6.3.3.
+3. Em **Add Fleet Server**, selecione a aba **Advanced**, crie a política do Fleet Server e gere o **service token**. Anote o token e o ID da política.
+
+A documentação avisa que as instruções exibidas pelo Kibana não incluem os parâmetros de certificado. Use o comando abaixo, baseado no exemplo da documentação oficial, com os caminhos deste laboratório. Como `root`:
+
+```bash
+cd /tmp/aula06-agent/elastic-agent-9.4.0-linux-x86_64
+
+./elastic-agent install --install-servers \
+  --url=https://<IP-da-VM>:8220 \
+  --fleet-server-es=https://<IP-da-VM>:9200 \
+  --fleet-server-service-token=<service-token> \
+  --fleet-server-policy=<ID-da-politica> \
+  --fleet-server-es-ca=/opt/elastic/fleet/certs/elasticsearch-ca.crt \
+  --certificate-authorities=/opt/elastic/fleet/certs/ca/ca.crt \
+  --fleet-server-cert=/opt/elastic/fleet/certs/fleet-server/fleet-server.crt \
+  --fleet-server-cert-key=/opt/elastic/fleet/certs/fleet-server/fleet-server.key \
+  --fleet-server-port=8220
+```
+
+| Parâmetro | Função |
+|---|---|
+| `--url` | URL do Fleet Server |
+| `--fleet-server-es` | URL do Elasticsearch |
+| `--fleet-server-service-token` | Service token para comunicação com o Elasticsearch |
+| `--fleet-server-policy` | Política que o Fleet Server utilizará |
+| `--fleet-server-es-ca` | CA que o Fleet Server usa para se conectar ao Elasticsearch |
+| `--certificate-authorities` | CAs confiáveis para os agentes se conectarem a este Fleet Server |
+| `--fleet-server-cert` | Certificado PEM exposto no endpoint HTTPS do Fleet Server |
+| `--fleet-server-cert-key` | Chave privada do certificado do Fleet Server |
+
+O exemplo da documentação também traz parâmetros de TLS mútuo (`--elastic-agent-cert`, `--fleet-server-es-cert`, `--fleet-server-client-auth` e outros). Eles não são necessários aqui, pois usamos TLS em um sentido: os agentes validam o Fleet Server. [Mutual TLS](https://www.elastic.co/docs/reference/fleet/mutual-tls).
+
+Confira, agora validando a cadeia com a CA, sem `-k`:
+
+```bash
+elastic-agent status
+curl --cacert /opt/elastic/fleet/certs/ca/ca.crt \
+  https://$(hostname -I | awk '{print $1}'):8220/api/status
+```
+
+#### Cadastrando agentes em outros hosts
+
+Com o certificado próprio, os agentes não precisam de `--insecure`. Copie para o host apenas o `ca.crt` e use o enrollment token gerado em **Fleet → Add agent**. Comando da documentação oficial:
+
+```bash
+sudo elastic-agent install --url=https://<IP-da-VM>:8220 \
+  --enrollment-token=<enrollment-token> \
+  --certificate-authorities=/path/to/ca.crt
+```
+
+A CA do Elasticsearch não precisa ser informada nesse comando: ela já está no output configurado no Fleet e é entregue aos agentes pela política.
+
+Com o Fleet Server instalado por esta alternativa, adicione a integração System seguindo a seção 6.3.5.
+
 ## 6.4 - Laboratório 3: Logstash — indexando um banco com JDBC
 
 Vamos consultar o banco SQLite **Chinook**, relacionar clientes e faturas e enviar cada fatura como um documento. A conexão JDBC será executada pelo Logstash; o SQLite não precisa de um serviço de banco em execução.
@@ -747,7 +777,6 @@ Vamos consultar o banco SQLite **Chinook**, relacionar clientes e faturas e envi
 Continue como `root`, na sessão do Lab 2. Se abriu um novo terminal, entre como `root` com `sudo -i`:
 
 ```bash
-whoami
 apt-get update
 apt-get install -y sqlite3
 install -d -o elastic -g elastic -m 0755 /opt/elastic/datasets
@@ -763,7 +792,6 @@ Passe para o usuário Linux `elastic` e mantenha-o até o fim do laboratório. T
 
 ```bash
 su - elastic
-whoami
 cd /opt/elastic
 
 curl -fSLO https://artifacts.elastic.co/downloads/logstash/logstash-9.4.0-linux-x86_64.tar.gz
@@ -818,7 +846,6 @@ PUT /aula06-chinook
 No terminal, ainda como `elastic` (sessão aberta na seção 6.4.1):
 
 ```bash
-whoami
 cd /opt/elastic/logstash-9.4.0
 mkdir -p config/certs data/jdbc
 cp /opt/elastic/elastic-node1/config/certs/http_ca.crt config/certs/elasticsearch-ca.crt
@@ -969,9 +996,10 @@ GET /aula06-chinook/_search
 
 Na primeira ingestão completa do dataset original, espere **412 documentos**. Confira `invoice_id`, `customer_name`, `total` e `@timestamp`.
 
-Abra um **segundo terminal** na VM e entre como `elastic`:
+Abra um **segundo terminal** na VM. Entre como `root` e, a partir dele, como `elastic`:
 
 ```bash
+sudo -i
 su - elastic
 ```
 
