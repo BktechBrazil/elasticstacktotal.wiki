@@ -761,7 +761,7 @@ chown elastic:elastic /opt/elastic/datasets
 ls -ld /opt/elastic/datasets
 ```
 
-O `chown` garante que a pasta pertença ao `elastic`, mesmo que ela tenha sido criada pelo `root` em uma execução anterior do Lab 1.
+O `chown` garante que a pasta pertença ao `elastic`, mesmo que ela tenha sido criada pelo `root` em uma execução anterior.
 
 Se a VM estiver com pouca memória livre, pause o Agent durante a prática de JDBC. Ainda como `root`:
 
