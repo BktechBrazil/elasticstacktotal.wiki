@@ -346,22 +346,7 @@ journalctl -u filebeat -u metricbeat -n 80 --no-pager
 
 ### 6.2.7 Conferindo no Kibana
 
-Abra **Discover** e selecione os data views `filebeat-*` e `metricbeat-*`. Normalmente eles são criados pelo `setup` dos Beats. Se não aparecerem, crie-os pela API do Kibana (o comando solicita a senha do usuário `elastic` uma vez):
-
-```bash
-read -r -s -p "Senha do usuario elastic: " ES_PASS; printf '\n'
-
-for dv in 'filebeat-*' 'metricbeat-*'; do
-  curl -s -u "elastic:${ES_PASS}" -X POST http://localhost:5601/api/data_views/data_view \
-    -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
-    -d "{\"data_view\":{\"title\":\"${dv}\",\"name\":\"${dv}\",\"timeFieldName\":\"@timestamp\"}}"
-  printf '\n'
-done
-
-unset ES_PASS
-```
-
-Se o data view já existir, a API responde com erro de duplicidade; nesse caso, basta selecioná-lo no Discover. O mesmo resultado pode ser obtido pela interface em **Stack Management → Data Views**, usando `@timestamp` como campo de tempo.
+Abra **Discover** e selecione os data views `filebeat-*` e `metricbeat-*`.
 
 | Verificação | Como conferir |
 |---|---|
@@ -618,20 +603,7 @@ logger -t aula06 "Teste de coleta pelo Elastic Agent"
 GET /_data_stream/*-aula06?filter_path=data_streams.name
 ```
 
-7. Abra Discover e confira os dados de logs e métricas nos data views `logs-*` e `metrics-*`. Se não existirem, crie-os pela API do Kibana:
-
-```bash
-read -r -s -p "Senha do usuario elastic: " ES_PASS; printf '\n'
-
-for dv in 'logs-*' 'metrics-*'; do
-  curl -s -u "elastic:${ES_PASS}" -X POST http://localhost:5601/api/data_views/data_view \
-    -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
-    -d "{\"data_view\":{\"title\":\"${dv}\",\"name\":\"${dv}\",\"timeFieldName\":\"@timestamp\"}}"
-  printf '\n'
-done
-
-unset ES_PASS
-```
+7. Abra Discover e confira os dados de logs e métricas nos data views `logs-*` e `metrics-*`.
 
 Uma consulta KQL útil é:
 
@@ -996,6 +968,8 @@ GET /aula06-chinook/_search
 
 Na primeira ingestão completa do dataset original, espere **412 documentos**. Confira `invoice_id`, `customer_name`, `total` e `@timestamp`.
 
+No Discover, selecione o data view `aula06-chinook` e um intervalo absoluto que cubra **2009-01-01 a 2014-01-01**. Com o filtro padrão dos últimos 15 minutos, essas faturas não aparecerão.
+
 Abra um **segundo terminal** na VM. Entre como `root` e, a partir dele, como `elastic`:
 
 ```bash
@@ -1003,22 +977,7 @@ sudo -i
 su - elastic
 ```
 
-Crie o data view `aula06-chinook` com `@timestamp`:
-
-```bash
-read -r -s -p "Senha do usuario elastic: " ES_PASS; printf '\n'
-
-curl -s -u "elastic:${ES_PASS}" -X POST http://localhost:5601/api/data_views/data_view \
-  -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
-  -d '{"data_view":{"title":"aula06-chinook","name":"aula06-chinook","timeFieldName":"@timestamp"}}'
-printf '\n'
-
-unset ES_PASS
-```
-
-No Discover, selecione o data view `aula06-chinook` e um intervalo absoluto que cubra **2009-01-01 a 2014-01-01**. Com o filtro padrão dos últimos 15 minutos, essas faturas não aparecerão.
-
-No mesmo segundo terminal, leia o estado do cursor:
+No segundo terminal, leia o estado do cursor:
 
 ```bash
 cat /opt/elastic/logstash-9.4.0/data/jdbc/chinook.yml
