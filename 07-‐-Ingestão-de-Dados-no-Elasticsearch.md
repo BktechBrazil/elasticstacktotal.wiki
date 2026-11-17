@@ -86,9 +86,17 @@ GET /_cat/nodes?v&h=name,version,node.role,master
 
 Confirme os três nós na versão `9.4.0`, sem primárias indisponíveis, e pelo menos um nó com o papel `ingest`, representado por `i`. Conclua a restauração dos papéis e da alocação do capítulo 4 antes de prosseguir.
 
-Como usuário Linux `elastic`, teste as conexões locais. O primeiro comando solicita a senha do usuário `elastic` **do Elasticsearch**:
+> **Convenção de usuários nos laboratórios:** comandos de sistema (pacotes, serviços, `/etc`, Elastic Agent) rodam como `root`; os componentes instalados por `.tar.gz` em `/opt/elastic` (Elasticsearch, Kibana, Logstash) rodam como `elastic`. Sempre que for preciso trocar de usuário, o bloco começa com o comando de troca. Em caso de dúvida, confira com `whoami`.
+>
+> Como no capítulo 2, entramos como `root` com `sudo -i` e, a partir do `root`, passamos ao `elastic` com `su - elastic`. Para voltar ao `root`, use `exit`. Evite `su - root` (exige a senha do `root`, normalmente não definida no Ubuntu) e `su - elastic` a partir do seu usuário comum (exige uma senha que o usuário `elastic` não tem).
+
+Abra um terminal na VM, entre como `root` e depois como `elastic` para testar as conexões locais. O `curl` solicita a senha do usuário `elastic` **do Elasticsearch**:
 
 ```bash
+sudo -i
+su - elastic
+whoami
+
 curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
   -u elastic https://localhost:9200
 
@@ -99,11 +107,14 @@ No segundo teste, `302` com redirecionamento para `/login` é uma resposta norma
 
 ### 6.2.2 Instalando os Beats
 
-Para instalar pacotes e administrar serviços, entre como `root`. Mantenha esse usuário até concluir a seção 6.3:
+Para instalar pacotes e administrar serviços, volte ao `root`. Mantenha esse usuário até concluir a seção 6.3 (exceto no reinício do Kibana, que indica a troca):
 
 ```bash
-su - root
+exit
+whoami
 ```
+
+O `whoami` deve exibir `root`. O `exit` encerra a sessão do `elastic` aberta com `su - elastic` e retorna à sessão `root` aberta com `sudo -i`.
 
 Baixe e confira os pacotes:
 
@@ -161,7 +172,14 @@ Habilite o módulo de sistema:
 filebeat modules enable system
 ```
 
-Edite `/etc/filebeat/modules.d/system.yml`:
+Faça um backup e edite `/etc/filebeat/modules.d/system.yml`:
+
+```bash
+cp -n /etc/filebeat/modules.d/system.yml /etc/filebeat/modules.d/system.yml.aula06.bak
+vi /etc/filebeat/modules.d/system.yml
+```
+
+Substitua todo o conteúdo do arquivo por:
 
 ```yaml
 - module: system
@@ -173,7 +191,13 @@ Edite `/etc/filebeat/modules.d/system.yml`:
     var.use_journald: true
 ```
 
-Neste Ubuntu, utilizaremos o journal do systemd. Verifique sua leitura com `journalctl -n 10 --no-pager`. Isso evita depender da existência de `/var/log/syslog` e `/var/log/auth.log`. [Módulo System do Filebeat](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-module-system).
+Neste Ubuntu, utilizaremos o journal do systemd. Verifique sua leitura:
+
+```bash
+journalctl -n 10 --no-pager
+```
+
+Usar o journal evita depender da existência de `/var/log/syslog` e `/var/log/auth.log`. [Módulo System do Filebeat](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-module-system).
 
 Prepare o arquivo de exemplo do Tomcat:
 
@@ -265,7 +289,14 @@ output.elasticsearch:
   ssl.certificate_authorities: ["/etc/metricbeat/certs/elasticsearch-ca.crt"]
 ```
 
-Edite `/etc/metricbeat/modules.d/system.yml` com:
+Faça um backup e edite `/etc/metricbeat/modules.d/system.yml`:
+
+```bash
+cp -n /etc/metricbeat/modules.d/system.yml /etc/metricbeat/modules.d/system.yml.aula06.bak
+vi /etc/metricbeat/modules.d/system.yml
+```
+
+Substitua todo o conteúdo do arquivo por:
 
 ```yaml
 - module: system
@@ -317,7 +348,22 @@ journalctl -u filebeat -u metricbeat -n 80 --no-pager
 
 ### 6.2.7 Conferindo no Kibana
 
-Abra **Discover** e selecione os data views `filebeat-*` e `metricbeat-*`. Se necessário, crie-os em **Data Views**, usando `@timestamp` como campo de tempo.
+Abra **Discover** e selecione os data views `filebeat-*` e `metricbeat-*`. Normalmente eles são criados pelo `setup` dos Beats. Se não aparecerem, crie-os pela API do Kibana (o comando solicita a senha do usuário `elastic` uma vez):
+
+```bash
+read -r -s -p "Senha do usuario elastic: " ES_PASS; printf '\n'
+
+for dv in 'filebeat-*' 'metricbeat-*'; do
+  curl -s -u "elastic:${ES_PASS}" -X POST http://localhost:5601/api/data_views/data_view \
+    -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
+    -d "{\"data_view\":{\"title\":\"${dv}\",\"name\":\"${dv}\",\"timeFieldName\":\"@timestamp\"}}"
+  printf '\n'
+done
+
+unset ES_PASS
+```
+
+Se o data view já existir, a API responde com erro de duplicidade; nesse caso, basta selecioná-lo no Discover. O mesmo resultado pode ser obtido pela interface em **Stack Management → Data Views**, usando `@timestamp` como campo de tempo.
 
 | Verificação | Como conferir |
 |---|---|
@@ -357,44 +403,187 @@ Confira também:
 | Memória livre | A VM já executa três nós Elasticsearch e Kibana |
 | Uma instalação do Agent por host | O próprio Agent hospedará Fleet Server e coletará System |
 
-No `kibana.yml`, verifique se existem chaves persistentes de criptografia. Para gerar valores, execute como `root`:
+No `kibana.yml`, verifique se existem chaves persistentes de criptografia. Como `root`:
+
+```bash
+grep -n "encryptionKey" /opt/elastic/kibana/config/kibana.yml
+```
+
+Se o comando listar as três chaves (`xpack.encryptedSavedObjects.encryptionKey`, `xpack.security.encryptionKey` e `xpack.reporting.encryptionKey`), pule para a seção 6.3.2. Se não retornar nada, gere os valores:
 
 ```bash
 sudo -u elastic /opt/elastic/kibana/bin/kibana-encryption-keys generate
 ```
 
-Se ainda não estiverem configuradas, adicione ao `/opt/elastic/kibana/config/kibana.yml` as linhas geradas para `xpack.encryptedSavedObjects.encryptionKey`, `xpack.security.encryptionKey` e `xpack.reporting.encryptionKey`. Preserve os valores já existentes e não duplique as entradas.
-
-A chave de encrypted saved objects é necessária para os recursos que armazenam segredos criptografados; as demais mantêm estáveis a criptografia das sessões e dos relatórios. Se alterar o arquivo, reinicie o Kibana pelo procedimento do capítulo 2 e aguarde seu retorno antes de abrir Fleet.
-
-### 6.3.2 Conferindo a conexão com o Elasticsearch
-
-Para simplificar, este laboratório **não emite certificados para o Fleet Server**. Usaremos a opção **Quick Start** do Kibana: nela, o Elastic Agent gera sozinho um certificado autoassinado para o Fleet Server na porta 8220. Essa opção serve para testes e laboratórios; a documentação não a recomenda para produção. [Fleet Server self-managed](https://www.elastic.co/docs/reference/fleet/add-fleet-server-on-prem).
-
-O Elasticsearch continua usando HTTPS com a CA gerada automaticamente no capítulo 2. O Fleet Server vai usar essa mesma CA, que já está em `/opt/elastic/elastic-node1/config/certs/http_ca.crt`. Confira como `root`:
+O final da saída apresenta um bloco com as três linhas prontas para o `kibana.yml`. Faça um backup e edite o arquivo:
 
 ```bash
-ls -l /opt/elastic/elastic-node1/config/certs/http_ca.crt
-
-curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
-  -u elastic https://localhost:9200/_cluster/health?pretty
+cp -n /opt/elastic/kibana/config/kibana.yml /opt/elastic/kibana/config/kibana.yml.aula06.bak
+vi /opt/elastic/kibana/config/kibana.yml
 ```
 
-Calcule também o fingerprint SHA-256 dessa CA. Ele será usado no output do Fleet caso seja necessário editá-lo (seção 6.3.3):
+Cole no **final** do arquivo as três linhas geradas, no formato abaixo (os valores são exemplos; use os do seu comando):
+
+```yaml
+xpack.encryptedSavedObjects.encryptionKey: <valor gerado>
+xpack.reporting.encryptionKey: <valor gerado>
+xpack.security.encryptionKey: <valor gerado>
+```
+
+Preserve os valores já existentes e não duplique as entradas. Confira:
+
+```bash
+grep -n "encryptionKey" /opt/elastic/kibana/config/kibana.yml
+```
+
+A chave de encrypted saved objects é necessária para os recursos que armazenam segredos criptografados; as demais mantêm estáveis a criptografia das sessões e dos relatórios.
+
+#### Reiniciando o Kibana
+
+Se alterou o `kibana.yml`, reinicie o Kibana e aguarde seu retorno antes de abrir Fleet. Como `root`, pare o processo:
+
+```bash
+whoami
+pkill -f "kibana"
+sleep 5
+ps aux | grep -i [k]ibana
+```
+
+O `ps` não deve listar nenhum processo do Kibana. Os colchetes em `[k]ibana` evitam que o próprio `grep` apareça no resultado. Se ainda houver processo listado, aguarde alguns segundos e repita o `ps`.
+
+Inicie o Kibana em background com o usuário `elastic`, como no capítulo 2. O Kibana não deve ser executado como `root`:
+
+```bash
+su - elastic
+whoami
+cd /opt/elastic/kibana
+./bin/kibana &
+```
+
+O `whoami` deve exibir `elastic`.
+
+Ainda como `elastic`, confira o processo e aguarde a interface responder:
+
+```bash
+ps aux | grep -i [k]ibana
+
+until curl -sf -o /dev/null http://localhost:5601/login; do
+  echo "Aguardando o Kibana..."; sleep 5
+done
+echo "Kibana disponivel"
+```
+
+Em caso de demora ou erro, acompanhe o log configurado no capítulo 2:
+
+```bash
+tail -n 50 /opt/elastic/kibana/logs/kibana.log
+```
+
+Volte para o usuário `root` para continuar o laboratório:
+
+```bash
+exit
+whoami
+```
+
+O `whoami` deve exibir `root`.
+
+### 6.3.2 Preparando o certificado do Fleet Server com a CA do Elasticsearch
+
+Os Elastic Agents se conectam ao Fleet Server por HTTPS na porta 8220. Para isso, o Fleet Server precisa de um certificado próprio, assinado por uma CA em que os agentes confiem. [TLS para Fleet Server e outputs](https://www.elastic.co/docs/reference/fleet/secure-connections).
+
+Assim como no Lab 1, vamos **reaproveitar a CA que o Elasticsearch criou automaticamente no capítulo 2**. Ela já existe e já é confiada pelos Beats e pelo Logstash:
+
+| Arquivo em `/opt/elastic/elastic-node1/config/certs/` | Conteúdo |
+|---|---|
+| `http_ca.crt` | Certificado público da CA, o mesmo usado no Lab 1 |
+| `http.p12` | Certificado HTTP do node1 e, com o alias `http_ca`, **o certificado e a chave privada da CA** |
+
+Usaremos a chave da CA uma única vez, para assinar o certificado do Fleet Server. Como resultado, **uma única CA (`http_ca.crt`) valida tanto o Elasticsearch quanto o Fleet Server**.
+
+Como `root`, defina as variáveis e crie o diretório:
+
+```bash
+ES1=/opt/elastic/elastic-node1
+FLEET_CERTS=/opt/elastic/fleet/certs
+VM_IP=$(hostname -I | awk '{print $1}')
+echo "IP da VM: ${VM_IP}  Hostname: $(hostname)"
+
+install -d -m 0700 "${FLEET_CERTS}"
+```
+
+Leia a senha do `http.p12`, gravada pela autoconfiguração no keystore do Elasticsearch:
+
+```bash
+P12_PASS=$(sudo -u elastic "${ES1}/bin/elasticsearch-keystore" show \
+  xpack.security.http.ssl.keystore.secure_password)
+```
+
+Copie apenas a entrada `http_ca` (certificado e chave da CA) para um arquivo temporário, usando o `keytool` do JDK que acompanha o Elasticsearch:
+
+```bash
+"${ES1}/jdk/bin/keytool" -list -keystore "${ES1}/config/certs/http.p12" \
+  -storetype PKCS12 -storepass "${P12_PASS}"
+
+"${ES1}/jdk/bin/keytool" -importkeystore \
+  -srckeystore "${ES1}/config/certs/http.p12" -srcstoretype PKCS12 \
+  -srcstorepass "${P12_PASS}" -srcalias http_ca \
+  -destkeystore "${FLEET_CERTS}/http_ca_tmp.p12" -deststoretype PKCS12 \
+  -deststorepass "${P12_PASS}"
+```
+
+No primeiro comando, confirme que existem as entradas `http` e `http_ca`, ambas do tipo `PrivateKeyEntry`.
+
+Emita o certificado do Fleet Server. O SAN (Subject Alternative Name) precisa conter todos os nomes e IPs que os agentes usarão na URL do Fleet Server:
+
+```bash
+"${ES1}/bin/elasticsearch-certutil" cert \
+  --ca "${FLEET_CERTS}/http_ca_tmp.p12" \
+  --ca-pass "${P12_PASS}" \
+  --name fleet-server \
+  --dns "localhost,$(hostname)" \
+  --ip "127.0.0.1,${VM_IP}" \
+  --days 365 \
+  --pem \
+  --out "${FLEET_CERTS}/fleet-server.zip"
+
+unzip -o "${FLEET_CERTS}/fleet-server.zip" -d "${FLEET_CERTS}"
+```
+
+Remova a cópia temporária da CA e organize os arquivos:
+
+```bash
+shred -u "${FLEET_CERTS}/http_ca_tmp.p12"
+rm -f "${FLEET_CERTS}/fleet-server.zip"
+unset P12_PASS
+
+install -m 0644 "${ES1}/config/certs/http_ca.crt" "${FLEET_CERTS}/elasticsearch-ca.crt"
+chmod 0600 "${FLEET_CERTS}/fleet-server/fleet-server.key"
+```
+
+> **A chave privada da CA nunca deve sair do servidor nem ser distribuída aos agentes.** Por isso apagamos a cópia temporária logo após a emissão. Os agentes recebem apenas o certificado público `elasticsearch-ca.crt`.
+
+Valide o certificado emitido:
+
+```bash
+openssl verify -CAfile "${FLEET_CERTS}/elasticsearch-ca.crt" \
+  "${FLEET_CERTS}/fleet-server/fleet-server.crt"
+
+openssl x509 -in "${FLEET_CERTS}/fleet-server/fleet-server.crt" \
+  -noout -subject -issuer -enddate -ext subjectAltName
+```
+
+O resultado esperado é `OK`, com o emissor `Elasticsearch security auto-configuration HTTP CA` e o SAN contendo `localhost`, o hostname, `127.0.0.1` e o IP da VM.
+
+Calcule também o fingerprint SHA-256 da CA. Ele será usado no output do Fleet caso seja necessário editá-lo (seção 6.3.3):
 
 ```bash
 openssl x509 -fingerprint -sha256 -noout \
-  -in /opt/elastic/elastic-node1/config/certs/http_ca.crt | \
+  -in "${FLEET_CERTS}/elasticsearch-ca.crt" | \
   awk -F"=" '{print $2}' | sed 's/://g'
 ```
 
-Anote o IP da VM; ele será a URL do Fleet Server:
-
-```bash
-hostname -I | awk '{print $1}'
-```
-
-**Para agentes em outras máquinas:** como o certificado do Fleet Server é autoassinado, esses agentes precisarão do parâmetro `--insecure` no `elastic-agent install`. Em produção, emita um certificado próprio para o Fleet Server (opção **Advanced**). [TLS para Fleet Server e outputs](https://www.elastic.co/docs/reference/fleet/secure-connections).
+**Para agentes em outras máquinas:** use na URL do Fleet Server um nome ou IP incluído no SAN (aqui, o IP da VM) e copie para esses hosts apenas o `elasticsearch-ca.crt`. Se o Fleet Server for acessado por outro nome DNS, emita o certificado novamente incluindo esse nome. `localhost` em outro servidor aponta para aquele servidor, não para a VM do treinamento.
 
 ### 6.3.3 Configurando o Fleet no Kibana
 
@@ -407,15 +596,15 @@ As capturas ilustram o fluxo no Kibana. A posição dos menus e os rótulos pode
 2. Em **Settings → Outputs**, confira o output Elasticsearch padrão (`default`). Como o Kibana foi configurado por enrollment token no capítulo 2, normalmente esse output já vem definido no `kibana.yml` (`xpack.fleet.outputs`), com host `https://<IP-da-VM>:9200` e o **CA trusted fingerprint** da CA do Elasticsearch. Nesse caso, ele aparece bloqueado para edição na interface e **não é preciso alterá-lo**.
 3. Somente se o output aparecer como `http://localhost:9200` ou sem fingerprint, edite-o: configure os hosts `https://localhost:9200`, `https://localhost:9201` e `https://localhost:9202` e cole no campo **Elasticsearch CA trusted fingerprint** o valor calculado na seção 6.3.2. [Using certificate fingerprints](https://www.elastic.co/docs/reference/fleet/certificate-fingerprints).
 
-4. Em **Add Fleet Server**, selecione a opção **Quick Start**.
+4. Em **Add Fleet Server**, selecione a opção **Advanced** e crie uma política com a integração **Fleet Server**.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/2.png" alt="Botão Add Fleet Server" width="800"/>
 
-5. Informe um nome para o Fleet Server e a URL `https://<IP-da-VM>:8220`, usando o IP anotado na seção 6.3.2. Não é necessário fornecer certificados nessa opção.
+5. Informe a URL `https://<IP-da-VM>:8220`, usando o IP da seção 6.3.2, e selecione a opção de configuração com certificados próprios. A URL precisa corresponder a um nome ou IP do SAN do certificado.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/3.png" alt="Configuração do endereço do Fleet Server" width="800"/>
 
-6. Clique para gerar a política do Fleet Server e o **service token**. Anote o token e o **ID da política** (`--fleet-server-policy`) apresentados no comando de instalação.
+6. Gere um **service token** para o Fleet Server e anote o **ID da política** (`--fleet-server-policy`) apresentado no comando de instalação.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/4.png" alt="Preparação da política do Fleet Server" width="800"/>
 
@@ -443,17 +632,18 @@ Após o checksum indicar `OK`:
 tar -xzf elastic-agent-9.4.0-linux-x86_64.tar.gz
 cd elastic-agent-9.4.0-linux-x86_64
 
+VM_IP=$(hostname -I | awk '{print $1}')
 read -r -p "ID da politica Fleet Server: " FLEET_POLICY_ID
 read -r -s -p "Service token do Fleet Server: " FLEET_SERVICE_TOKEN
 printf '\n'
 
 ./elastic-agent install --install-servers \
-  --url=https://localhost:8220 \
+  --url="https://${VM_IP}:8220" \
   --fleet-server-es=https://localhost:9200 \
   --fleet-server-service-token="${FLEET_SERVICE_TOKEN}" \
   --fleet-server-policy="${FLEET_POLICY_ID}" \
   --fleet-server-es-ca=/opt/elastic/fleet/certs/elasticsearch-ca.crt \
-  --certificate-authorities=/opt/elastic/fleet/certs/fleet-ca.crt \
+  --certificate-authorities=/opt/elastic/fleet/certs/elasticsearch-ca.crt \
   --fleet-server-cert=/opt/elastic/fleet/certs/fleet-server/fleet-server.crt \
   --fleet-server-cert-key=/opt/elastic/fleet/certs/fleet-server/fleet-server.key \
   --fleet-server-port=8220
@@ -463,13 +653,31 @@ unset FLEET_SERVICE_TOKEN FLEET_POLICY_ID
 
 Confirme a instalação como serviço quando solicitado. O parâmetro `--install-servers` seleciona a distribuição de componentes que inclui Fleet Server no Elastic Agent 9.x. [Opções de instalação do Elastic Agent](https://www.elastic.co/docs/reference/fleet/install-elastic-agents).
 
+| Parâmetro | Arquivo | Função |
+|---|---|---|
+| `--fleet-server-es-ca` | `elasticsearch-ca.crt` | CA para o Fleet Server validar o Elasticsearch |
+| `--certificate-authorities` | `elasticsearch-ca.crt` | CA para o Agent validar o Fleet Server |
+| `--fleet-server-cert` / `--fleet-server-cert-key` | `fleet-server.crt` / `fleet-server.key` | Certificado e chave apresentados pelo Fleet Server na porta 8220 |
+
+Os dois parâmetros de CA apontam para o mesmo arquivo porque os dois certificados foram assinados pela mesma CA. [Comando elastic-agent install](https://www.elastic.co/docs/reference/fleet/agent-command-reference).
+
 Confira:
 
 ```bash
 elastic-agent status
 systemctl status elastic-agent --no-pager
-curl --cacert /opt/elastic/fleet/certs/fleet-ca.crt \
-  https://localhost:8220/api/status
+curl --cacert /opt/elastic/fleet/certs/elasticsearch-ca.crt \
+  "https://$(hostname -I | awk '{print $1}'):8220/api/status"
+```
+
+O `curl` deve responder sem erro de certificado, com status `HEALTHY`. Isso comprova que a cadeia CA → certificado do Fleet Server e o SAN estão corretos.
+
+**Para cadastrar agentes em outras máquinas** (fora do escopo deste laboratório), copie o `elasticsearch-ca.crt` para o host e use o enrollment token gerado em **Fleet → Add agent**, sem `--insecure`:
+
+```bash
+./elastic-agent install --url=https://<IP-da-VM>:8220 \
+  --enrollment-token=<token> \
+  --certificate-authorities=/caminho/elasticsearch-ca.crt
 ```
 
 Após a conexão, o assistente confirma a configuração do Fleet Server:
@@ -492,8 +700,33 @@ journalctl -u elastic-agent -n 80 --no-pager
 2. Habilite as métricas do sistema e a coleta de logs desejada. No Ubuntu do laboratório, selecione a leitura via journald para syslog e autenticação, conforme as opções da integração.
 3. Use o namespace `aula06` e adicione a integração à **mesma política** do Agent que executa Fleet Server.
 4. Salve e aguarde o Agent aplicar a revisão da política.
-5. Gere um evento com `logger -t aula06 "Teste de coleta pelo Elastic Agent"`.
-6. Abra Discover e confira os data streams de logs e métricas. Utilize os data views `logs-*` e `metrics-*`, criando-os com `@timestamp` se necessário.
+5. Confira se o Agent aplicou a nova revisão e gere um evento de teste. Como `root`:
+
+```bash
+elastic-agent status
+logger -t aula06 "Teste de coleta pelo Elastic Agent"
+```
+
+6. Confira os data streams criados. No Console do Kibana:
+
+```http
+GET /_data_stream/*-aula06?filter_path=data_streams.name
+```
+
+7. Abra Discover e confira os dados de logs e métricas nos data views `logs-*` e `metrics-*`. Se não existirem, crie-os pela API do Kibana:
+
+```bash
+read -r -s -p "Senha do usuario elastic: " ES_PASS; printf '\n'
+
+for dv in 'logs-*' 'metrics-*'; do
+  curl -s -u "elastic:${ES_PASS}" -X POST http://localhost:5601/api/data_views/data_view \
+    -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
+    -d "{\"data_view\":{\"title\":\"${dv}\",\"name\":\"${dv}\",\"timeFieldName\":\"@timestamp\"}}"
+  printf '\n'
+done
+
+unset ES_PASS
+```
 
 Uma consulta KQL útil é:
 
@@ -511,24 +744,26 @@ Vamos consultar o banco SQLite **Chinook**, relacionar clientes e faturas e envi
 
 ### 6.4.1 Preparando Logstash e o dataset
 
-Como `root`:
+Continue como `root`, na sessão do Lab 2. Se abriu um novo terminal, entre como `root` com `sudo -i`:
 
 ```bash
+whoami
 apt-get update
 apt-get install -y sqlite3
 install -d -o elastic -g elastic -m 0755 /opt/elastic/datasets
 ```
 
-Se a VM estiver com pouca memória livre, pause o Agent durante a prática de JDBC:
+Se a VM estiver com pouca memória livre, pause o Agent durante a prática de JDBC. Ainda como `root`:
 
 ```bash
 systemctl stop elastic-agent
 ```
 
-Passe para o usuário Linux `elastic` e mantenha-o até o fim desta seção:
+Passe para o usuário Linux `elastic` e mantenha-o até o fim do laboratório. Todos os arquivos do Logstash e do dataset devem pertencer a esse usuário:
 
 ```bash
 su - elastic
+whoami
 cd /opt/elastic
 
 curl -fSLO https://artifacts.elastic.co/downloads/logstash/logstash-9.4.0-linux-x86_64.tar.gz
@@ -580,9 +815,10 @@ PUT /aula06-chinook
 }
 ```
 
-No terminal, como `elastic`:
+No terminal, ainda como `elastic` (sessão aberta na seção 6.4.1):
 
 ```bash
+whoami
 cd /opt/elastic/logstash-9.4.0
 mkdir -p config/certs data/jdbc
 cp /opt/elastic/elastic-node1/config/certs/http_ca.crt config/certs/elasticsearch-ca.crt
@@ -601,7 +837,13 @@ Confira a presença do plugin JDBC:
 
 ### 6.4.3 Criando o pipeline JDBC
 
-Edite `/opt/elastic/logstash-9.4.0/config/database.conf`:
+Ainda como `elastic`, crie o arquivo do pipeline:
+
+```bash
+vi /opt/elastic/logstash-9.4.0/config/database.conf
+```
+
+Insira o conteúdo abaixo:
 
 ```conf
 input {
@@ -677,7 +919,15 @@ A saída valida o certificado e o nome do servidor. As opções TLS utilizadas s
 
 ### 6.4.4 Registrando e iniciando o pipeline
 
-No `/opt/elastic/logstash-9.4.0/config/pipelines.yml`, utilize:
+Faça um backup e edite o `pipelines.yml`:
+
+```bash
+cp -n /opt/elastic/logstash-9.4.0/config/pipelines.yml \
+  /opt/elastic/logstash-9.4.0/config/pipelines.yml.aula06.bak
+vi /opt/elastic/logstash-9.4.0/config/pipelines.yml
+```
+
+Substitua todo o conteúdo do arquivo por:
 
 ```yaml
 - pipeline.id: chinook_pipeline
@@ -719,9 +969,28 @@ GET /aula06-chinook/_search
 
 Na primeira ingestão completa do dataset original, espere **412 documentos**. Confira `invoice_id`, `customer_name`, `total` e `@timestamp`.
 
-Crie o data view `aula06-chinook` com `@timestamp`. No Discover, selecione um intervalo absoluto que cubra **2009-01-01 a 2014-01-01**. Com o filtro padrão dos últimos 15 minutos, essas faturas não aparecerão.
+Abra um **segundo terminal** na VM e entre como `elastic`:
 
-Em outro terminal, como `elastic`, leia o estado:
+```bash
+su - elastic
+```
+
+Crie o data view `aula06-chinook` com `@timestamp`:
+
+```bash
+read -r -s -p "Senha do usuario elastic: " ES_PASS; printf '\n'
+
+curl -s -u "elastic:${ES_PASS}" -X POST http://localhost:5601/api/data_views/data_view \
+  -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
+  -d '{"data_view":{"title":"aula06-chinook","name":"aula06-chinook","timeFieldName":"@timestamp"}}'
+printf '\n'
+
+unset ES_PASS
+```
+
+No Discover, selecione o data view `aula06-chinook` e um intervalo absoluto que cubra **2009-01-01 a 2014-01-01**. Com o filtro padrão dos últimos 15 minutos, essas faturas não aparecerão.
+
+No mesmo segundo terminal, leia o estado do cursor:
 
 ```bash
 cat /opt/elastic/logstash-9.4.0/data/jdbc/chinook.yml
@@ -729,11 +998,41 @@ cat /opt/elastic/logstash-9.4.0/data/jdbc/chinook.yml
 
 Após a leitura completa, o cursor deve corresponder ao maior `InvoiceId`, que é `412` no dataset original. Aguarde outro ciclo e confira se a contagem permanece estável.
 
-**Exercício:** pare o Logstash com `Ctrl+C`, inicie-o novamente e observe a consulta e a contagem. Explique por que preservar o cursor e usar um `_id` estável resolvem problemas diferentes.
+**Exercício:** no primeiro terminal, pare o Logstash com `Ctrl+C` e inicie-o novamente:
+
+```bash
+cd /opt/elastic/logstash-9.4.0
+LS_JAVA_OPTS="-Xms1g -Xmx1g" ./bin/logstash \
+  --path.settings /opt/elastic/logstash-9.4.0/config
+```
+
+Após o próximo ciclo, confira no segundo terminal o cursor e, no Console, a contagem:
+
+```bash
+cat /opt/elastic/logstash-9.4.0/data/jdbc/chinook.yml
+```
+
+```http
+GET /aula06-chinook/_count
+```
+
+Explique por que preservar o cursor e usar um `_id` estável resolvem problemas diferentes.
 
 Se houver falha de publicação, confira os erros antes de interpretar o cursor como confirmação de entrega: o estado da leitura JDBC não é uma transação com o Elasticsearch. Uma releitura controlada pode exigir restaurar o estado; não apague o arquivo durante a execução.
 
-Ao encerrar a prática, pare o Logstash com `Ctrl+C`. Se tiver pausado o Agent, volte ao terminal `root` e execute `systemctl start elastic-agent`.
+Ao encerrar a prática, pare o Logstash com `Ctrl+C` e confirme que não ficou processo em execução:
+
+```bash
+ps aux | grep -i [l]ogstash
+```
+
+Se tiver pausado o Agent na seção 6.4.1, volte ao usuário `root` e inicie-o novamente:
+
+```bash
+exit
+systemctl start elastic-agent
+elastic-agent status
+```
 
 ## 6.5 - Utilizando Ingest Pipelines
 
