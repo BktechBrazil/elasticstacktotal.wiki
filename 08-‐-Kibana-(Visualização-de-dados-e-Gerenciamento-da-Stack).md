@@ -588,7 +588,7 @@ Siga os passos da documentação [Collecting monitoring data with Elastic Agent]
 4. Se aparecer a tela **Ready to add your first integration?**, clique em **Add integration only (skip agent installation)**: o Agent já está instalado.
 5. Configure:
     - **Integration name**: `elasticsearch-monitoring`.
-    - **Logs**: desative a coleta de logs. O foco deste lab são as métricas do Stack Monitoring, e os caminhos padrão da integração não correspondem à instalação `.tar.gz` do curso.
+    - **Logs**: mantenha a coleta ativada e ajuste os caminhos ao ambiente do curso, como orienta a documentação. Os caminhos padrão da integração são de uma instalação por pacote; no curso, cada node grava seus logs em `/opt/elastic/elastic-nodeN/logs/`. Use as versões estruturadas (`.json`) dos logs, conforme a tabela abaixo.
     - **Metrics (Stack Monitoring)**: em **Hosts**, informe os três nodes, todos em HTTPS:
       - `https://localhost:9200`
       - `https://localhost:9201`
@@ -606,6 +606,24 @@ certificate_authorities: ["/opt/elastic/elastic-node1/config/certs/http_ca.crt"]
 6. Em **Where to add this integration?**, selecione **Existing hosts** e a política do Agent do capítulo 7 (`fleet-server-policy`, criada pelo Quick Start).
 7. Clique em **Save and continue** e confirme a implantação da nova revisão da política.
  
+Antes de preencher os caminhos, confira os nomes dos arquivos de log em um dos nodes. Como `root`:
+ 
+```bash
+ls -l /opt/elastic/elastic-node1/logs/
+```
+ 
+Os arquivos levam o nome do cluster (`cluster-lab`) como prefixo. Configure os caminhos dos logs na integração:
+ 
+| Log na integração | Caminho no curso |
+|---|---|
+| Server | `/opt/elastic/elastic-node*/logs/*_server.json` |
+| Deprecation | `/opt/elastic/elastic-node*/logs/*_deprecation.json` |
+| Slowlog | `/opt/elastic/elastic-node*/logs/*_index_search_slowlog.json` e `/opt/elastic/elastic-node*/logs/*_index_indexing_slowlog.json` |
+| GC | `/opt/elastic/elastic-node*/logs/gc.log*` |
+| Audit | Desative: o audit log não está habilitado no curso |
+ 
+O curinga `elastic-node*` cobre os três nodes, que estão na mesma VM. Se o `ls` mostrar nomes diferentes, use os nomes da sua VM. Quando existem versões estruturada (`.json`) e em texto do mesmo log, a documentação orienta usar a estruturada. [Collecting log data with Filebeat](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/collecting-log-data-with-filebeat).
+ 
 Sobre o **scope**:
  
 | Scope | Significado segundo a documentação |
@@ -613,7 +631,7 @@ Sobre o **scope**:
 | `node` (padrão) | Cada host da lista é um node. A documentação orienta um Agent por node; no lab, os três nodes estão na mesma VM, então um único Agent alcança as três portas |
 | `cluster` | Cada host é um endpoint único do cluster, como um balanceador. Indicado quando há nodes master dedicados |
  
-> **Adaptado ao curso:** a documentação pede HTTPS quando o Elasticsearch usa comunicação criptografada, mas não mostra o campo de CA. O caminho da CA acima é o mesmo arquivo usado no capítulo 7; o nome e a posição do campo de SSL podem variar entre versões da integração.
+> **Adaptado ao curso:** a documentação pede HTTPS quando o Elasticsearch usa comunicação criptografada e pede para ajustar os caminhos dos logs ao ambiente, mas não detalha os campos da integração. O caminho da CA é o mesmo arquivo usado no capítulo 7, e os caminhos dos logs seguem o diretório `logs` de cada node. O nome e a posição dos campos de SSL e de logs podem variar entre versões da integração.
  
 ### Passo 4 — Adicionar a integração Kibana
  
@@ -622,7 +640,7 @@ Siga os passos de [Collect monitoring data with Elastic Agent (Kibana)](https://
 1. Em **Integrations**, procure e selecione **Kibana** e clique em **Add Kibana**.
 2. Configure:
     - **Integration name**: `kibana-monitoring`.
-    - **Logs**: desative a coleta de logs, pelo mesmo motivo do Passo 3.
+    - **Logs**: mantenha a coleta ativada e ajuste o caminho do log do Kibana para `/opt/elastic/kibana/logs/kibana.log`, configurado com layout JSON no capítulo 2. Desative o log de audit, que não está habilitado no curso.
     - **Metrics (Stack Monitoring)**: em **Hosts**, informe `http://localhost:5601`. O Kibana do curso não usa TLS, por isso o endereço é HTTP.
     - Em **Advanced options**, informe o usuário `monitoring_collector` e a senha do Passo 2.
 3. Em **Existing hosts**, selecione a mesma política do Passo 3 e clique em **Save and continue**.
@@ -645,6 +663,16 @@ GET /_data_stream/metrics-elasticsearch.stack_monitoring.*?filter_path=data_stre
 GET /_data_stream/metrics-kibana.stack_monitoring.*?filter_path=data_streams.name
 ```
  
+Confira também os data streams dos logs coletados pelas integrações:
+ 
+```http
+GET /_data_stream/logs-elasticsearch.*?filter_path=data_streams.name
+ 
+GET /_data_stream/logs-kibana.*?filter_path=data_streams.name
+```
+ 
+No **Discover**, selecione o data view `logs-*` e pesquise `data_stream.dataset : "elasticsearch.server"` para ver os logs dos nodes. O campo de nome do node permite separar as mensagens de cada um.
+ 
 Os nomes esperados seguem o exemplo da documentação, como `metrics-elasticsearch.stack_monitoring.shard-default`. [Configuring stack monitoring data streams created by Elastic Agent](https://www.elastic.co/docs/deploy-manage/monitor/monitoring-data/config-monitoring-data-streams-elastic-agent).
  
 ### Passo 6 — Visualizar no Stack Monitoring
@@ -664,6 +692,7 @@ Se a página pedir para configurar a coleta, aguarde um ou dois minutos e atuali
 | Página do Stack Monitoring vazia | Data streams do Passo 5, filtro de tempo **Last 1 hour** e estado do Agent em Fleet |
 | Integração com erro de certificado | Hosts em `https://` e caminho da CA no Passo 3 |
 | Integração com erro `401` ou `403` | Usuário e senha do Passo 2 nas integrações e role `remote_monitoring_collector` |
+| Métricas chegam, mas os logs não | Caminhos dos logs nos Passos 3 e 4 comparados com o `ls` dos diretórios de log |
 | **Access Denied** ao abrir o Stack Monitoring | Role `remote_cluster_client` nos nodes (Passo 1) |
  
 **Access Denied:** a mensagem informa que é preciso ter os privilégios dos roles `kibana_admin` e `monitoring_user`, mas costuma aparecer mesmo com o usuário `elastic` quando os nodes não têm o role `remote_cluster_client`, exigido pela consulta via Cross Cluster Search. A correção recomendada é restaurar os roles padrão dos nodes (Passo 1). Se não for possível, desative o CCS da interface de monitoramento no Kibana, já que o lab usa um único cluster.
@@ -856,3 +885,5 @@ Quando uma rule dispara, ela pode executar actions:
 - Criar um webhook HTTP
 - Abrir um case no Elastic Security
 - Executar um índice no Elasticsearch
+ 
+> O Watcher — sistema de alertas baseado em API JSON — também continua disponível no 9.x e é abordado na Seção 9 (Administração e Segurança).
