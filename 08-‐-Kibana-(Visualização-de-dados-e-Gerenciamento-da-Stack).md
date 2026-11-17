@@ -588,7 +588,7 @@ Siga os passos da documentação [Collecting monitoring data with Elastic Agent]
 4. Se aparecer a tela **Ready to add your first integration?**, clique em **Add integration only (skip agent installation)**: o Agent já está instalado.
 5. Configure:
     - **Integration name**: `elasticsearch-monitoring`.
-    - **Logs**: mantenha a coleta ativada e ajuste os caminhos ao ambiente do curso, como orienta a documentação. Os caminhos padrão da integração são de uma instalação por pacote; no curso, cada node grava seus logs em `/opt/elastic/elastic-nodeN/logs/`. Use as versões estruturadas (`.json`) dos logs, conforme a tabela abaixo.
+    - **Logs**: mantenha a coleta ativada e ajuste os caminhos ao ambiente do curso, como orienta a documentação. Os caminhos padrão da integração são de uma instalação por pacote; no curso, cada node grava seus logs no diretório `logs` da própria instalação (`/opt/elastic/elastic-node1/logs/`, `/opt/elastic/elastic-node2/logs/` e `/opt/elastic/elastic-node3/logs/`). Use as versões estruturadas (`.json`) dos logs, conforme a tabela abaixo.
     - **Metrics (Stack Monitoring)**: em **Hosts**, informe os três nodes, todos em HTTPS:
       - `https://localhost:9200`
       - `https://localhost:9201`
@@ -612,7 +612,7 @@ Antes de preencher os caminhos, confira os nomes dos arquivos de log em um dos n
 ls -l /opt/elastic/elastic-node1/logs/
 ```
  
-Os arquivos levam o nome do cluster (`cluster-lab`) como prefixo. Configure os caminhos dos logs na integração:
+Os arquivos levam o nome do cluster (`cluster-lab`) como prefixo. Em cada campo de log da integração, digite o caminho **exatamente como está na tabela, com os asteriscos**:
  
 | Log na integração | Caminho no curso |
 |---|---|
@@ -622,7 +622,13 @@ Os arquivos levam o nome do cluster (`cluster-lab`) como prefixo. Configure os c
 | GC | `/opt/elastic/elastic-node*/logs/gc.log*` |
 | Audit | Desative: o audit log não está habilitado no curso |
  
-O curinga `elastic-node*` cobre os três nodes, que estão na mesma VM. Se o `ls` mostrar nomes diferentes, use os nomes da sua VM. Quando existem versões estruturada (`.json`) e em texto do mesmo log, a documentação orienta usar a estruturada. [Collecting log data with Filebeat](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/collecting-log-data-with-filebeat).
+O `*` é um curinga: a integração expande o padrão para todos os arquivos que combinam com ele. Em `elastic-node*`, ele cobre `elastic-node1`, `elastic-node2` e `elastic-node3` com um único caminho; em `*_server.json`, cobre o prefixo com o nome do cluster. Por exemplo, o caminho do log Server deve ser digitado assim:
+ 
+```text
+/opt/elastic/elastic-node*/logs/*_server.json
+```
+ 
+Se preferir, liste os caminhos dos três nodes separadamente, trocando `elastic-node*` por `elastic-node1`, `elastic-node2` e `elastic-node3`. Se o `ls` mostrar nomes diferentes, use os nomes da sua VM. Quando existem versões estruturada (`.json`) e em texto do mesmo log, a documentação orienta usar a estruturada. [Collecting log data with Filebeat](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/collecting-log-data-with-filebeat).
  
 Sobre o **scope**:
  
