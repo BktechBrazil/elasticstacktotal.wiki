@@ -500,9 +500,9 @@ A gestão de controle de acesso do Elastic Stack é feita pelo Kibana via Roles 
  
 ## 8.9 - Monitoring
  
-O Kibana exibe o estado de saúde de toda a stack em tempo real através da seção de Monitoring.
+O Kibana exibe o estado de saúde de toda a stack em tempo real através da seção de Stack Monitoring.
  
-**Caminho**: Menu → Stack Management → Stack Monitoring
+**Caminho**: busca global do Kibana → **Stack Monitoring**
  
 O que você pode monitorar:
  
@@ -513,13 +513,165 @@ O que você pode monitorar:
 | **Logstash** | Eventos processados por pipeline, taxa de erros, uso de memória |
 | **Beats** | Status de cada instância, eventos enviados |
  
-> Na versão 9.x, o Elastic Agent é o método recomendado para coletar métricas de monitoramento da stack em produção. No lab, vamos usar o Metricbeat pois é o método que o próprio Kibana oferece no assistente de configuração do Stack Monitoring.
+A documentação oficial apresenta dois métodos atuais de coleta para um cluster self-managed:
  
-### Passo 1 — Corrigir o erro de Access Denied
+| Método | Situação na documentação | Neste lab |
+|---|---|---|
+| **Elastic Agent** com as integrações Elasticsearch e Kibana | Método recomendado | Caminho principal (Passos 1 a 6) |
+| **Metricbeat** com os módulos `elasticsearch-xpack` e `kibana-xpack` | Método suportado | Alternativa (seção "Alternativa — coleta com Metricbeat") |
+| Coleta interna (legacy) | Depreciada; não deve ser usada | Não utilizada |
  
-Ao acessar o Stack Monitoring pela primeira vez, o Kibana pode exibir o erro **Access Denied** com a mensagem sobre `kibana_admin` e `monitoring_user`. Isso acontece porque o Kibana 9.x habilita o Cross Cluster Search por padrão. Resolva adicionando a linha abaixo ao `kibana.yml` e reiniciando:
+Referência: [Enable stack monitoring for Elasticsearch on a self-managed cluster](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/elasticsearch-monitoring-self-managed).
+ 
+> **Cluster de monitoramento separado:** em produção, a documentação recomenda enviar os dados de monitoramento para um cluster separado, para que o histórico continue disponível mesmo quando o cluster monitorado estiver indisponível. No lab, para economizar recursos da VM, os dados ficam no próprio `cluster-lab`.
+ 
+Neste lab, reaproveitamos o **Elastic Agent instalado no capítulo 7** (Laboratório 2), que já está cadastrado no Fleet e envia dados ao Elasticsearch com a CA do cluster. Basta adicionar duas integrações à política dele.
+ 
+### Passo 1 — Verificar o Elastic Agent e os roles dos nodes
+ 
+Como `root`, confirme que o Agent do capítulo 7 está em execução e saudável:
  
 ```bash
+sudo -i
+elastic-agent status
+```
+ 
+Se ele tiver sido pausado no Laboratório 3 do capítulo 7, inicie-o:
+ 
+```bash
+systemctl start elastic-agent
+elastic-agent status
+```
+ 
+Em **Fleet → Agents**, o agente deve aparecer como **Healthy**.
+ 
+No Console do Kibana, confira os roles dos nodes:
+ 
+```http
+GET /_cat/nodes?v&h=name,node.role,master
+```
+ 
+Por padrão, a interface de Stack Monitoring consulta os dados com Cross Cluster Search (`monitoring.ui.ccs.enabled: true`), e para isso o role `remote_cluster_client` (letra `r` na coluna `node.role`) precisa existir nos nodes. Se você restaurou os roles padrão no fim do laboratório Hot-Warm-Cold do capítulo 4, a letra `r` aparece em todos os nodes. Se algum node ainda estiver com `node.role` personalizado, restaure os roles padrão pelo procedimento do capítulo 4 antes de continuar.
+ 
+O Stack Monitoring também usa ingest pipelines, então o cluster precisa de pelo menos um node com o role `ingest` (letra `i`).
+ 
+### Passo 2 — Criar o usuário de coleta
+ 
+A documentação orienta usar um usuário com o role nativo `remote_monitoring_collector` para coletar as métricas. No Console do Kibana, crie o usuário (defina uma senha e anote-a):
+ 
+```http
+POST /_security/user/monitoring_collector
+{
+  "password": "<defina-uma-senha>",
+  "roles": ["remote_monitoring_collector"],
+  "full_name": "Coleta de Stack Monitoring"
+}
+```
+ 
+O mesmo usuário pode ser criado pela interface em **Stack Management → Users → Create user**, selecionando o role `remote_monitoring_collector`.
+ 
+Confira:
+ 
+```http
+GET /_security/user/monitoring_collector
+```
+ 
+> No capítulo 7 usamos o usuário `elastic` para simplificar. Aqui seguimos a documentação: o Agent coleta as métricas com um usuário que tem apenas as permissões necessárias para isso.
+ 
+### Passo 3 — Adicionar a integração Elasticsearch
+ 
+Siga os passos da documentação [Collecting monitoring data with Elastic Agent](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/collecting-monitoring-data-with-elastic-agent), com os valores do ambiente do curso:
+ 
+1. Localize **Integrations** pela busca global do Kibana.
+2. Procure e selecione **Elasticsearch**.
+3. Clique em **Add Elasticsearch**.
+4. Se aparecer a tela **Ready to add your first integration?**, clique em **Add integration only (skip agent installation)**: o Agent já está instalado.
+5. Configure:
+    - **Integration name**: `elasticsearch-monitoring`.
+    - **Logs**: desative a coleta de logs. O foco deste lab são as métricas do Stack Monitoring, e os caminhos padrão da integração não correspondem à instalação `.tar.gz` do curso.
+    - **Metrics (Stack Monitoring)**: em **Hosts**, informe os três nodes, todos em HTTPS:
+      - `https://localhost:9200`
+      - `https://localhost:9201`
+      - `https://localhost:9202`
+    - Expanda **Advanced options** e informe:
+      - **Username**: `monitoring_collector`
+      - **Password**: a senha definida no Passo 2
+      - **Scope**: `node` (padrão)
+      - Na configuração SSL, a CA do Elasticsearch gerada no capítulo 2:
+ 
+```yaml
+certificate_authorities: ["/opt/elastic/elastic-node1/config/certs/http_ca.crt"]
+```
+ 
+6. Em **Where to add this integration?**, selecione **Existing hosts** e a política do Agent do capítulo 7 (`fleet-server-policy`, criada pelo Quick Start).
+7. Clique em **Save and continue** e confirme a implantação da nova revisão da política.
+ 
+Sobre o **scope**:
+ 
+| Scope | Significado segundo a documentação |
+|---|---|
+| `node` (padrão) | Cada host da lista é um node. A documentação orienta um Agent por node; no lab, os três nodes estão na mesma VM, então um único Agent alcança as três portas |
+| `cluster` | Cada host é um endpoint único do cluster, como um balanceador. Indicado quando há nodes master dedicados |
+ 
+> **Adaptado ao curso:** a documentação pede HTTPS quando o Elasticsearch usa comunicação criptografada, mas não mostra o campo de CA. O caminho da CA acima é o mesmo arquivo usado no capítulo 7; o nome e a posição do campo de SSL podem variar entre versões da integração.
+ 
+### Passo 4 — Adicionar a integração Kibana
+ 
+Siga os passos de [Collect monitoring data with Elastic Agent (Kibana)](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/kibana-monitoring-elastic-agent):
+ 
+1. Em **Integrations**, procure e selecione **Kibana** e clique em **Add Kibana**.
+2. Configure:
+    - **Integration name**: `kibana-monitoring`.
+    - **Logs**: desative a coleta de logs, pelo mesmo motivo do Passo 3.
+    - **Metrics (Stack Monitoring)**: em **Hosts**, informe `http://localhost:5601`. O Kibana do curso não usa TLS, por isso o endereço é HTTP.
+    - Em **Advanced options**, informe o usuário `monitoring_collector` e a senha do Passo 2.
+3. Em **Existing hosts**, selecione a mesma política do Passo 3 e clique em **Save and continue**.
+ 
+### Passo 5 — Verificar a coleta
+ 
+Como `root`, confira se o Agent aplicou a nova revisão da política:
+ 
+```bash
+elastic-agent status
+```
+ 
+Em **Fleet → Agents**, a coluna de revisão da política deve mostrar a revisão mais recente e o estado **Healthy**.
+ 
+Com o Agent, os dados ficam em data streams com o padrão `metrics-{produto}.stack_monitoring.{dataset}-{namespace}`. No Console:
+ 
+```http
+GET /_data_stream/metrics-elasticsearch.stack_monitoring.*?filter_path=data_streams.name
+ 
+GET /_data_stream/metrics-kibana.stack_monitoring.*?filter_path=data_streams.name
+```
+ 
+Os nomes esperados seguem o exemplo da documentação, como `metrics-elasticsearch.stack_monitoring.shard-default`. [Configuring stack monitoring data streams created by Elastic Agent](https://www.elastic.co/docs/deploy-manage/monitor/monitoring-data/config-monitoring-data-streams-elastic-agent).
+ 
+### Passo 6 — Visualizar no Stack Monitoring
+ 
+1. Abra **Stack Monitoring** pela busca global do Kibana.
+2. Ajuste o filtro de tempo para **Last 1 hour**. Quando os dados chegam, a página atualiza e exibe o resumo do cluster.
+3. Clique em **Overview**, **Nodes** e **Indices** do Elasticsearch e em **Instances** do Kibana para ver CPU, memória, heap da JVM e throughput de indexação e busca.
+ 
+Se a página pedir para configurar a coleta, aguarde um ou dois minutos e atualize. **Não habilite a coleta interna (legacy)**: ela é depreciada e duplicaria a coleta feita pelo Agent. [Access monitoring data in Kibana](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/kibana-monitoring-data).
+ 
+**Exercício:** gere carga de indexação ou de busca no Console, por exemplo repetindo consultas de agregação nos índices dos capítulos anteriores, e observe a variação de throughput no node correspondente.
+ 
+### Solução de problemas
+ 
+| Sintoma | Verificação |
+|---|---|
+| Página do Stack Monitoring vazia | Data streams do Passo 5, filtro de tempo **Last 1 hour** e estado do Agent em Fleet |
+| Integração com erro de certificado | Hosts em `https://` e caminho da CA no Passo 3 |
+| Integração com erro `401` ou `403` | Usuário e senha do Passo 2 nas integrações e role `remote_monitoring_collector` |
+| **Access Denied** ao abrir o Stack Monitoring | Role `remote_cluster_client` nos nodes (Passo 1) |
+ 
+**Access Denied:** a mensagem informa que é preciso ter os privilégios dos roles `kibana_admin` e `monitoring_user`, mas costuma aparecer mesmo com o usuário `elastic` quando os nodes não têm o role `remote_cluster_client`, exigido pela consulta via Cross Cluster Search. A correção recomendada é restaurar os roles padrão dos nodes (Passo 1). Se não for possível, desative o CCS da interface de monitoramento no Kibana, já que o lab usa um único cluster.
+ 
+Como `root`, faça um backup e edite o `kibana.yml`:
+ 
+```bash
+cp -n /opt/elastic/kibana/config/kibana.yml /opt/elastic/kibana/config/kibana.yml.aula08.bak
 vi /opt/elastic/kibana/config/kibana.yml
 ```
  
@@ -529,109 +681,154 @@ Adicione ao final:
 monitoring.ui.ccs.enabled: false
 ```
  
-```bash
-pkill -f "node/bin/node.*kibana"
-cd /opt/elastic/kibana && ./bin/kibana &
-```
- 
-### Passo 2 — Verificar os roles dos nodes
- 
-> **Atenção**: se você realizou o lab Hot-Warm-Cold da Seção 4, os nodes podem estar com roles específicos (`data_hot`, `data_warm`, `data_cold`). Isso não impede o Monitoring de funcionar, mas é importante verificar. Para restaurar os roles padrão, remova o parâmetro `node.roles` do `elasticsearch.yml` de cada node e reinicie o cluster conforme o procedimento da Seção 4.
- 
-### Passo 3 — Instalar o Metricbeat
+Reinicie o Kibana pelo procedimento do capítulo 7 (seção 7.3.1, "Reiniciando o Kibana"). Como `root`:
  
 ```bash
-cd /opt/elastic
- 
-curl -L -O https://artifacts.elastic.co/downloads/beats/metricbeat/metricbeat-9.4.0-amd64.deb
-sudo dpkg -i metricbeat-9.4.0-amd64.deb
+pkill -f "kibana"
+sleep 5
+ps aux | grep -i [k]ibana
 ```
  
-### Passo 4 — Configurar o Keystore do Metricbeat
+Inicie o Kibana com o usuário `elastic` e volte ao `root`:
  
 ```bash
-sudo metricbeat keystore create
-sudo metricbeat keystore add ES_PASSWORD
+su - elastic
+cd /opt/elastic/kibana
+./bin/kibana &
 ```
- 
-Insira a senha do usuário `elastic` quando solicitado.
- 
-### Passo 5 — Habilitar o módulo elasticsearch-xpack
- 
-O módulo `elasticsearch-xpack` é o responsável por coletar as métricas internas do Elasticsearch para o Stack Monitoring:
  
 ```bash
-sudo metricbeat modules enable elasticsearch-xpack
+ps aux | grep -i [k]ibana
+curl -I http://localhost:5601
+exit
 ```
  
-Verifique o arquivo de configuração do módulo:
+### Alternativa — coleta com Metricbeat
+ 
+Esta alternativa segue as páginas [Collecting monitoring data with Metricbeat](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/collecting-monitoring-data-with-metricbeat) (Elasticsearch) e [Collect monitoring data with Metricbeat](https://www.elastic.co/docs/deploy-manage/monitor/stack-monitoring/kibana-monitoring-metricbeat) (Kibana). Ela reaproveita o Metricbeat do capítulo 7 (Laboratório 1), que já está instalado, com keystore e output configurados com a CA do Elasticsearch.
+ 
+> **Use apenas um método de coleta.** Se você fez os Passos 3 e 4, remova as integrações `elasticsearch-monitoring` e `kibana-monitoring` da política em **Fleet → Agent policies** antes de seguir esta alternativa. Os Passos 1, 2 e 6 continuam válidos.
+ 
+**A1 — Preparar os módulos.** Como `root`, desative o módulo `system`, que no capítulo 7 coletava métricas da VM. A documentação indica essa etapa como opcional, porque essas métricas não aparecem no Stack Monitoring; aqui ela também evita duplicar as métricas de sistema já coletadas pelo Agent:
  
 ```bash
-sudo vi /etc/metricbeat/modules.d/elasticsearch-xpack.yml
+metricbeat modules disable system
+metricbeat modules enable elasticsearch-xpack
+metricbeat modules enable kibana-xpack
+metricbeat modules list
 ```
  
-O conteúdo padrão já aponta para `localhost:9200` — que é o node 1 do nosso cluster. Confirme que está assim:
+Guarde a senha do usuário `monitoring_collector` (Passo 2) no keystore do Metricbeat:
+ 
+```bash
+metricbeat keystore add MONITORING_PASSWORD
+```
+ 
+**A2 — Configurar o módulo do Elasticsearch.** Faça um backup e edite o arquivo:
+ 
+```bash
+cp -n /etc/metricbeat/modules.d/elasticsearch-xpack.yml /etc/metricbeat/modules.d/elasticsearch-xpack.yml.aula08.bak
+vi /etc/metricbeat/modules.d/elasticsearch-xpack.yml
+```
+ 
+Substitua todo o conteúdo do arquivo por:
  
 ```yaml
 - module: elasticsearch
   xpack.enabled: true
   period: 10s
-  hosts: ["https://localhost:9200"]
-  username: "elastic"
-  password: "${ES_PASSWORD}"
-  ssl.verification_mode: "none"
+  hosts: ["https://localhost:9200", "https://localhost:9201", "https://localhost:9202"]
+  scope: node
+  username: "monitoring_collector"
+  password: "${MONITORING_PASSWORD}"
+  ssl.certificate_authorities: ["/etc/metricbeat/certs/elasticsearch-ca.crt"]
+  ssl.verification_mode: "full"
 ```
  
-### Passo 6 — Configurar o metricbeat.yml
+Os campos são os do exemplo da documentação, descomentados e adaptados ao curso: os três nodes em HTTPS, o usuário de coleta e a CA copiada para `/etc/metricbeat/certs/` no capítulo 7.
+ 
+**A3 — Configurar o módulo do Kibana.** Primeiro, a documentação pede para desativar a coleta padrão de métricas feita pelo próprio Kibana. Como `root`, faça um backup e edite o `kibana.yml`:
  
 ```bash
-sudo vi /etc/metricbeat/metricbeat.yml
+cp -n /opt/elastic/kibana/config/kibana.yml /opt/elastic/kibana/config/kibana.yml.aula08.bak
+vi /opt/elastic/kibana/config/kibana.yml
 ```
  
-Localize e atualize a seção `output.elasticsearch`:
+Adicione ao final:
  
 ```yaml
-setup.kibana:
-  host: "https://localhost:5601"
-  ssl.verification_mode: "none"
- 
-output.elasticsearch:
-  hosts: ["https://localhost:9200", "https://localhost:9201", "https://localhost:9202"]
-  protocol: "https"
-  username: "elastic"
-  password: "${ES_PASSWORD}"
-  ssl.verification_mode: "none"
+monitoring.kibana.collection.enabled: false
 ```
  
-### Passo 7 — Testar e iniciar o Metricbeat
+Reinicie o Kibana com os comandos da seção **Solução de problemas** acima (`pkill`, `su - elastic`, `./bin/kibana &` e `exit`).
+ 
+A mesma página da documentação orienta definir `xpack.monitoring.collection.enabled` como `true` no cluster. No Console:
+ 
+```http
+GET /_cluster/settings
+ 
+PUT /_cluster/settings
+{
+  "persistent": {
+    "xpack.monitoring.collection.enabled": true
+  }
+}
+```
+ 
+Depois, edite o módulo do Kibana no Metricbeat. Como `root`:
  
 ```bash
-sudo metricbeat test config
-sudo metricbeat test output
-sudo metricbeat setup
-sudo systemctl start metricbeat
-sudo systemctl enable metricbeat
+cp -n /etc/metricbeat/modules.d/kibana-xpack.yml /etc/metricbeat/modules.d/kibana-xpack.yml.aula08.bak
+vi /etc/metricbeat/modules.d/kibana-xpack.yml
 ```
  
-### Passo 8 — Verificar os dados no Stack Monitoring
+Substitua todo o conteúdo do arquivo por:
  
-Aguarde cerca de 30 segundos após iniciar o Metricbeat e acesse novamente:
- 
-**Menu → Stack Management → Stack Monitoring**
- 
-O Kibana detectará automaticamente os nodes do cluster e exibirá os dados de monitoramento. Clique em um node para ver as métricas detalhadas de CPU, memória, heap JVM, throughput de indexação e busca.
- 
-**Verificar se os índices de monitoramento estão sendo criados:**
- 
-```json
-GET /_cat/indices/.monitoring-es-*?v&s=index
+```yaml
+- module: kibana
+  metricsets:
+    - stats
+  period: 10s
+  hosts: ["localhost:5601"]
+  username: "monitoring_collector"
+  password: "${MONITORING_PASSWORD}"
+  xpack.enabled: true
 ```
  
-### Passo 9 — Limpeza ao final do lab
+**A4 — Conferir o output.** O `/etc/metricbeat/metricbeat.yml` do capítulo 7 já envia os dados ao `cluster-lab` em HTTPS, com a CA do Elasticsearch. Não é preciso alterá-lo. Em produção, a documentação orienta enviar para um cluster de monitoramento, com um usuário que tenha o role `remote_monitoring_agent`.
+ 
+**A5 — Testar e iniciar.** Como `root`:
  
 ```bash
-sudo systemctl stop metricbeat
-sudo systemctl disable metricbeat
+metricbeat test config -e
+metricbeat test output -e
+metricbeat test modules elasticsearch
+metricbeat test modules kibana
+ 
+systemctl enable --now metricbeat
+systemctl status metricbeat --no-pager
+```
+ 
+Em caso de falha:
+ 
+```bash
+journalctl -u metricbeat -n 80 --no-pager
+```
+ 
+**A6 — Verificar.** Com o Metricbeat, os dados ficam em data streams `.monitoring-{produto}-8-mb`. O `8` é a versão do template de monitoramento, não a versão do Elastic Stack. No Console:
+ 
+```http
+GET /_data_stream/.monitoring-es-8-mb?filter_path=data_streams.name
+ 
+GET /_data_stream/.monitoring-kibana-8-mb?filter_path=data_streams.name
+```
+ 
+Referência: [Configuring stack monitoring data streams created by Metricbeat](https://www.elastic.co/docs/deploy-manage/monitor/monitoring-data/config-monitoring-data-streams-metricbeat). Em seguida, visualize os dados conforme o Passo 6.
+ 
+**A7 — Limpeza ao final do lab.** Se não for manter a coleta, como `root`:
+ 
+```bash
+systemctl disable --now metricbeat
 ```
  
 ---
@@ -659,5 +856,3 @@ Quando uma rule dispara, ela pode executar actions:
 - Criar um webhook HTTP
 - Abrir um case no Elastic Security
 - Executar um índice no Elasticsearch
- 
-> O Watcher — sistema de alertas baseado em API JSON — também continua disponível no 9.x e é abordado na Seção 9 (Administração e Segurança).
