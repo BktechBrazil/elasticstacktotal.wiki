@@ -283,13 +283,26 @@ Adicione as seguintes linhas:
 # Permite conexões de qualquer endereço (necessário para acesso via navegador externo)
 server.host: "0.0.0.0"
  
-# Configuração de log
-logging.root.level: info
-logging.appenders.default:
-  type: file
-  fileName: logs/kibana.log
-  layout:
-    type: json
+# Arquivo de PID, usado para parar o Kibana
+pid.file: /opt/elastic/kibana/kibana.pid
+ 
+# Log em arquivo, em JSON (usado nos módulos de ingestão e observabilidade)
+logging:
+  appenders:
+    file:
+      type: file
+      fileName: /opt/elastic/kibana/logs/kibana.log
+      layout:
+        type: json
+  root:
+    level: info
+    appenders: [default, file]
+```
+ 
+Crie o diretório de logs:
+ 
+```bash
+mkdir -p /opt/elastic/kibana/logs
 ```
  
 > As configurações de conexão com o Elasticsearch (URL, certificados e credenciais) **não precisam ser adicionadas manualmente**. O processo de enrollment via token cuida de tudo automaticamente.
@@ -326,7 +339,7 @@ i Kibana has not been configured.
 Go to http://0.0.0.0:5601/?code=123456 to get started.
 ```
  
-Abra a URL no navegador. O Kibana pedirá o enrollment token gerado no passo anterior. Cole o token e clique em **Configure Elastic**. Em seguida, insira o código de 6 dígitos exibido no console para confirmar a conexão.
+Abra a URL no navegador **trocando `0.0.0.0` pelo IP da sua VM** (por exemplo `http://IP-DA-VM:5601/?code=123456`). A porta 5601 precisa estar liberada no firewall. O Kibana pedirá o enrollment token gerado no passo anterior. Cole o token e clique em **Configure Elastic**. Se o código de verificação não vier preenchido pela URL, digite o código de 6 dígitos exibido no console.
  
 Após concluir, faça login com o usuário `elastic` e a senha definida anteriormente.
  
@@ -334,20 +347,20 @@ Após concluir, faça login com o usuário `elastic` e a senha definida anterior
  
 ### Iniciando o Kibana em background
  
-Após a configuração inicial, você pode iniciar o Kibana em background:
+Após a configuração inicial, encerre o Kibana em primeiro plano com `Ctrl+C` e inicie-o em background:
  
 ```bash
 cd /opt/elastic/kibana
-./bin/kibana &
+nohup ./bin/kibana > /dev/null 2>&1 &
 ```
  
-Para parar o Kibana:
+> O `nohup` mantém o Kibana em execução depois que a sessão SSH é encerrada. O log continua disponível em `/opt/elastic/kibana/logs/kibana.log`.
+ 
+Para parar o Kibana, use o arquivo de PID definido no `kibana.yml`:
  
 ```bash
-pkill -f "node/bin/node.*kibana"
+kill $(cat /opt/elastic/kibana/kibana.pid)
 ```
- 
-> O Kibana instalado via tar não cria um arquivo de PID por padrão. O comando acima localiza o processo pelo nome e o encerra. Se preferir gerenciar o PID manualmente, adicione `pid.file: /opt/elastic/kibana/kibana.pid` no `kibana.yml` e use `kill $(cat /opt/elastic/kibana/kibana.pid)`.
  
 ---
  
@@ -414,7 +427,7 @@ O enrollment token instrui o node 2 a buscar as configurações de segurança e 
  
 ### Adicionando o node 3 ao cluster
  
-Repita o mesmo processo para o node 3, gerando um novo token a cada vez (tokens são de uso único).
+Repita o mesmo processo para o node 3. Gere um novo token para cada node: o token vale por 30 minutos.
  
 **Passo 1 — Gerar novo enrollment token:**
  
@@ -471,7 +484,7 @@ Aguarde alguns segundos para os nodes se comunicarem e execute o comando abaixo 
 ```bash
 curl --cacert /opt/elastic/elastic-node1/config/certs/http_ca.crt \
      -u elastic \
-     https://localhost:9200/_cat/nodes?v
+     "https://localhost:9200/_cat/nodes?v"
 ```
  
 A saída deverá listar os três nodes:
@@ -483,7 +496,7 @@ ip        heap.percent ram.percent cpu load_1m load_5m load_15m node.role  maste
 127.0.0.1           11          72   1    0.10    0.12     0.10 cdfhilmrst -      node3
 ```
  
-O asterisco (`*`) na coluna `master` indica o node eleito como master do cluster.
+O asterisco (`*`) na coluna `master` indica o node eleito como master do cluster. O endereço exibido pode variar: o node1, configurado com `network.host: 0.0.0.0`, aparece com o IP da VM, enquanto node2 e node3 aparecem em `127.0.0.1`. O endereço exibido pode variar: o node1, configurado com `network.host: 0.0.0.0`, aparece com o IP da VM, enquanto node2 e node3 aparecem em `127.0.0.1`.
  
 ---
  
@@ -518,12 +531,12 @@ Todos os scripts estão no diretório `$ES_HOME/bin/`. Abaixo estão os principa
 | `elasticsearch-reconfigure-node` | Reconfigura um node existente para ingressar em um cluster usando um enrollment token |
 | `elasticsearch-keystore` | Gerencia o keystore — arquivo seguro para armazenar configurações sensíveis como senhas e chaves de API |
 | `elasticsearch-certutil` | Gera e gerencia certificados TLS para o cluster |
-| `elasticsearch-node` | Utilitário para operações de baixo nível em nodes, como recuperação de dados e mudança de alocação de shards |
+| `elasticsearch-node` | Operações de recuperação com o node parado, como `repurpose`, `detach-cluster` e `unsafe-bootstrap`. Uso restrito a situações de desastre |
 | `elasticsearch-plugin` | Instala, remove e lista plugins do Elasticsearch |
 | `elasticsearch-shard` | Auxilia na recuperação de shards corrompidos |
 | `elasticsearch-sql-cli` | Interface de linha de comando para executar consultas SQL no Elasticsearch |
  
-> **Nota sobre o `elasticsearch-setup-passwords`**: essa ferramenta existia nas versões 7.x e foi **removida a partir do Elasticsearch 8.0**. No Elasticsearch 9.x, a senha do usuário `elastic` é gerada automaticamente na instalação e pode ser redefinida com `elasticsearch-reset-password`.
+> **Nota sobre o `elasticsearch-setup-passwords`**: essa ferramenta era usada nas versões 7.x e foi **descontinuada a partir do Elasticsearch 8.0**. No Elasticsearch 9.x, a senha do usuário `elastic` é gerada automaticamente na instalação e pode ser redefinida com `elasticsearch-reset-password`.
  
 ---
  
@@ -539,11 +552,11 @@ O parâmetro `?v` adiciona cabeçalhos às colunas. O parâmetro `?help` lista t
 | `/_cat/nodes` | Lista de nodes com uso de CPU, memória e heap | `GET /_cat/nodes?v` |
 | `/_cat/indices` | Lista de índices com tamanho, número de documentos e status | `GET /_cat/indices?v` |
 | `/_cat/shards` | Distribuição de shards por node e índice | `GET /_cat/shards?v` |
-| `/_cat/_cat/master` | Informações sobre o node eleito como cluster manager | `GET /_cat/master?v` |
+| `/_cat/master` | Node eleito como master do cluster | `GET /_cat/master?v` |
 | `/_cat/allocation` | Espaço em disco usado e disponível por node | `GET /_cat/allocation?v` |
 | `/_cat/count` | Total de documentos em um ou mais índices | `GET /_cat/count/nome-do-indice?v` |
 | `/_cat/recovery` | Status de recuperação de shards após falha ou realocação | `GET /_cat/recovery?v` |
 | `/_cat/aliases` | Aliases configurados e para quais índices apontam | `GET /_cat/aliases?v` |
 | `/_cat/thread_pool` | Estatísticas das thread pools de cada node | `GET /_cat/thread_pool?v` |
  
-> **Nota sobre `/_cat/master`**: esse endpoint ainda funciona no Elasticsearch 9.x, mas foi renomeado para `/_cat/cluster_manager` a partir da versão 7.9 para refletir a mudança de terminologia — o node responsável pela gestão do cluster passou a ser chamado de "cluster manager" em vez de "master". Use `/_cat/cluster_manager?v` em novas implementações.
+> **Nota sobre `/_cat/master`**: no Elasticsearch o endpoint continua sendo `/_cat/master`. O nome `cluster_manager` pertence ao OpenSearch e não existe no Elasticsearch.
