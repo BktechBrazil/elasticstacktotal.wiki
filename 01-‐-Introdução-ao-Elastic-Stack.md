@@ -10,11 +10,11 @@ O Elasticsearch teve um início bem diferente do que se imagina. Sua história c
  
 Por volta de 2004, Shay Banon estava em Londres acompanhando sua esposa, que estudava culinária. Para facilitar a busca nas receitas que ela colecionava, ele construiu um sistema usando o **Apache Lucene** — uma biblioteca de busca em texto escrita em Java, já consolidada na época. O resultado foi o **Compass**, uma ferramenta de busca que funcionava bem, mas tinha dificuldades para crescer: era difícil distribuir os dados entre múltiplos servidores e lidar com grandes volumes.
  
-Anos depois, Banon reescreveu o projeto do zero. Em fevereiro de **2010**, lançou publicamente o **Elasticsearch** — distribuído, com API REST e dados no formato JSON. Em duas semanas, o projeto estava sendo usado em mais de 100 países.
+Anos depois, Banon reescreveu o projeto do zero. Em fevereiro de **2010**, lançou publicamente o **Elasticsearch** — distribuído, com API REST e dados no formato JSON.
  
 **O nascimento da empresa**
  
-Em **2012**, o Elasticsearch já tinha uma comunidade ativa e era usado em produção em muitas empresas. Em **2014**, Shay Banon, junto com mais três sócios, fundou oficialmente a **Elastic NV**. Nesse mesmo ano, o Logstash e o Kibana — ferramentas criadas de forma independente por outros desenvolvedores — passaram a integrar o portfólio oficial, formando o que ficou conhecido como **ELK Stack** (Elasticsearch, Logstash, Kibana).
+Em **2012**, com uma comunidade ativa e uso em produção em muitas empresas, Shay Banon e mais três sócios fundaram em Amsterdã a empresa **Elasticsearch BV**. Em **2013**, os criadores do Logstash e do Kibana — ferramentas desenvolvidas de forma independente — passaram a integrar a empresa, formando o que ficou conhecido como **ELK Stack** (Elasticsearch, Logstash, Kibana). Em **2015**, a empresa passou a se chamar **Elastic**.
  
 Em **2018**, a Elastic abriu capital na bolsa de valores americana (NYSE), levantando cerca de 252 milhões de dólares.
  
@@ -45,7 +45,7 @@ O Elasticsearch aparece em cenários muito diferentes:
 | 2.x    | 2015 | Melhorias de performance e estabilidade |
 | 5.x    | 2016 | Elasticsearch, Kibana, Logstash e Beats passam a ter o mesmo número de versão |
 | 6.x    | 2017 | Simplificação do modelo de dados e melhorias de segurança |
-| 7.x    | 2019 | Segurança básica disponível gratuitamente, melhorias no algoritmo interno de eleição do nó líder do cluster |
+| 7.x    | 2019 | Nova coordenação do cluster: a eleição do nó master passa a ser automática, `cluster.initial_master_nodes` substitui o `minimum_master_nodes`. Segurança básica disponível gratuitamente |
 | 8.x    | 2022 | Segurança ativada por padrão em toda instalação nova, suporte nativo a busca vetorial |
 | 9.0    | 2025 | Migração para Lucene 10, recursos de IA mais avançados, busca semântica como funcionalidade nativa |
 | 9.4    | 2026 | Versão atual. Melhorias em automação e suporte a Prometheus |
@@ -80,7 +80,7 @@ Criado por **Rashid Khan** em 2013. O objetivo inicial era simples: oferecer uma
  
 ### Fundadores da Elastic NV
  
-A Elastic NV foi fundada em 2014 por quatro pessoas:
+A empresa foi fundada em 2012, em Amsterdã, por quatro pessoas:
  
 - **Shay Banon** — criador do Elasticsearch, atuou como CTO da empresa.
 - **Steven Schuurman** — primeiro CEO da Elastic, responsável pela estratégia de negócios e crescimento inicial.
@@ -95,7 +95,7 @@ A Elastic NV foi fundada em 2014 por quatro pessoas:
  
 Elasticsearch é o núcleo da stack: um mecanismo de busca e análise distribuído. Ele armazena dados no formato JSON, indexa os documentos automaticamente e oferece uma API REST para buscar, inserir, atualizar e deletar dados. Por ser distribuído, os dados são divididos entre múltiplos servidores, o que permite crescer a capacidade simplesmente adicionando mais máquinas ao cluster.
  
-A partir da versão 9.x, o Elasticsearch também funciona como banco de dados vetorial, suportando busca semântica nativamente — sem necessidade de ferramentas externas.
+Desde a versão 8.0, o Elasticsearch também funciona como banco de dados vetorial, com busca vetorial aproximada (kNN). Na 9.x, a busca semântica é nativa, com o tipo de campo `semantic_text` — sem necessidade de ferramentas externas.
  
 ### Kibana
  
@@ -150,25 +150,25 @@ Historicamente, o Elasticsearch e o Kibana foram distribuídos sob a licença **
  
 Em janeiro de 2021, a Elastic alterou a licença do Elasticsearch e do Kibana. O motivo principal foi a AWS: desde 2015, a Amazon oferecia o **Amazon Elasticsearch Service** — um serviço pago baseado no Elasticsearch — sem contribuir com o desenvolvimento do projeto. A Elastic entendia que isso era injusto e insustentável.
  
-A nova licença, chamada **Elastic License v2 (ELv2)**, mantém a liberdade de uso para a grande maioria dos casos: você pode usar, modificar e distribuir o software. A única restrição relevante é que você não pode oferecer o Elasticsearch como um serviço pago para terceiros sem um acordo com a Elastic.
+O Elasticsearch e o Kibana passaram a ser oferecidos sob duas licenças, à escolha do usuário: a **Elastic License v2 (ELv2)** e a **SSPL**. A ELv2 mantém a liberdade de uso para a grande maioria dos casos: você pode usar, modificar e distribuir o software. Ela tem três limitações: não é permitido oferecer o software como serviço gerenciado para terceiros sem acordo com a Elastic, contornar a chave de licença ou remover avisos de licença.
  
 Para desenvolvedores, engenheiros e empresas que usam o Elasticsearch internamente ou para implementar soluções para clientes, essa mudança não tem impacto nenhum.
  
-### Retorno ao Apache 2.0 em 2024
+### Inclusão da AGPLv3 em 2024
  
-Em agosto de 2024, a Elastic anunciou que o Elasticsearch e o Kibana voltariam a ser distribuídos também sob a licença **Apache 2.0**, em paralelo à Elastic License v2. Os usuários podem escolher qual licença usar. Essa decisão foi tomada para reaproximar a Elastic da comunidade open source.
+Em agosto de 2024, a Elastic anunciou que o Elasticsearch e o Kibana passariam a ser oferecidos também sob a **AGPLv3**, uma licença de código aberto aprovada pela OSI, ao lado da ELv2 e da SSPL. Os usuários podem escolher qual licença usar. A Apache 2.0 não voltou a ser adotada. Essa decisão foi tomada para reaproximar a Elastic da comunidade open source.
  
 ### O OpenSearch
  
-Quando a Elastic mudou a licença em 2021, a AWS criou o **OpenSearch**: uma versão alternativa do Elasticsearch baseada no código da versão 7.10.2 (a última sob Apache 2.0 antes da mudança), mantida pela AWS e pela comunidade. O OpenSearch continua sendo uma alternativa real, especialmente em ambientes AWS.
+Quando a Elastic mudou a licença em 2021, a AWS criou o **OpenSearch**: uma versão alternativa do Elasticsearch baseada no código da versão 7.10.2 (a última sob Apache 2.0 antes da mudança), criada pela AWS e, desde 2024, mantida pela OpenSearch Software Foundation, da Linux Foundation. O OpenSearch continua sendo uma alternativa real, especialmente em ambientes AWS, mas os dois projetos divergiram em APIs e recursos.
  
 ### Subscrições disponíveis
  
 | Subscrição | Modelo | O que inclui |
 |------------|--------|--------------|
-| **Free & Open** | Instalação própria, gratuito | Funcionalidades principais do Elastic Stack, segurança completa, alertas, dashboards |
-| **Elastic Cloud** | Serviço gerenciado pela Elastic | Todos os recursos Enterprise + suporte, atualizações automáticas e SLA garantido |
-| **Enterprise** | Licença para instalação própria ou cloud privada | Machine Learning avançado, Elastic Security completo, suporte dedicado |
+| **Free & Open** | Instalação própria, gratuito | Funcionalidades principais do Elastic Stack, segurança essencial (TLS, autenticação e controle de acesso por papéis), alertas, dashboards |
+| **Platinum e Enterprise** | Instalação própria, pago | Machine Learning, SSO, segurança por campo e por documento, suporte da Elastic. O Enterprise acrescenta searchable snapshots |
+| **Elastic Cloud** | Serviço gerenciado pela Elastic | Hosted, nos níveis Standard, Gold, Platinum e Enterprise, ou Serverless, cobrado pelo uso. Operação, atualizações e SLA a cargo da Elastic |
  
 > **Referência oficial**: [elastic.co/subscriptions](https://www.elastic.co/subscriptions)
  
@@ -194,7 +194,7 @@ Um documento é a unidade básica de dado no Elasticsearch. É armazenado no for
 }
 ```
  
-Cada documento pertence a um índice e possui um identificador único (`_id`), que pode ser definido na hora de inserir o dado ou gerado automaticamente pelo Elasticsearch.
+Cada documento pertence a um índice e possui um identificador único (`_id`), que pode ser definido na hora de inserir o dado ou gerado automaticamente pelo Elasticsearch. O `_id` aparece no exemplo para fins didáticos: ele é um metadado do documento e não faz parte do conteúdo armazenado em `_source`.
  
 ### Índice
  
@@ -208,7 +208,7 @@ O Elasticsearch oferece três formas principais de busca, que podem ser usadas e
  
 - **Busca por texto (full-text search)**: encontra documentos que contêm determinadas palavras, ordenando os resultados por relevância. Ideal para campos descritivos, mensagens de log ou qualquer conteúdo textual.
 - **Busca exata (filtro)**: retorna documentos que atendem a uma condição precisa — por exemplo, `status = 200` ou datas dentro de um intervalo. Não calcula relevância, apenas inclui ou exclui o documento. É mais rápida e o resultado fica em cache.
-- **Busca semântica**: encontra documentos com base no significado, não nas palavras exatas. Por exemplo, buscar por "problema de conexão" pode retornar documentos que falam em "falha de rede" ou "timeout", mesmo sem usar as mesmas palavras. Esse tipo de busca depende de modelos de inteligência artificial e está disponível de forma nativa no Elasticsearch 9.x.
+- **Busca semântica**: encontra documentos com base no significado, não nas palavras exatas. Por exemplo, buscar por "problema de conexão" pode retornar documentos que falam em "falha de rede" ou "timeout", mesmo sem usar as mesmas palavras. Esse tipo de busca depende de modelos de inteligência artificial. Está disponível desde a 8.x (com o modelo ELSER, a partir da 8.8) e, na 9.x, de forma nativa com o tipo de campo `semantic_text`.
  
 ### Agregações
  
@@ -227,7 +227,7 @@ As agregações podem ser combinadas: por exemplo, agrupar os dados por dia e ca
  
 O Elasticsearch foi projetado para funcionar em múltiplos servidores desde o início. Dois conceitos são centrais para isso:
  
-**Sharding**: um índice pode ser dividido em partes menores chamadas **shards**. Cada shard pode ficar em um servidor diferente, o que permite distribuir tanto o armazenamento quanto o processamento das consultas. Quanto mais shards, mais o trabalho é paralelizado.
+**Sharding**: um índice pode ser dividido em partes menores chamadas **shards**. Cada shard pode ficar em um servidor diferente, o que permite distribuir tanto o armazenamento quanto o processamento das consultas. Os shards permitem paralelizar o trabalho, mas cada um tem custo de memória e de coordenação; a quantidade adequada é tema da Seção 4.
  
 **Replicação**: cada shard pode ter cópias em outros servidores, chamadas **réplicas**. Se um servidor falhar, as réplicas garantem que os dados continuem acessíveis e que o cluster permaneça funcionando sem perda de dados.
  
