@@ -32,7 +32,7 @@ Todos os comandos, arquivos de configuração e telas desta apostila foram escri
 | Item | Especificação |
 |---|---|
 | Sistema operacional | Ubuntu Server 22.04 ou 24.04 LTS |
-| Memória | 21 GB disponíveis: 4 GB de heap por node do Elasticsearch (12 GB no total), 2 GB para o Logstash e margem para os agentes e o sistema operacional |
+| Memória | 24 GB: 4 GB de heap por node do Elasticsearch (12 GB no total, 50% da RAM), 2 GB para o Logstash e margem para os agentes e o sistema operacional |
 | Disco | 300 GB disponíveis |
 | Rede | Acesso à internet para baixar os pacotes e os datasets |
 | Elasticsearch | 3 instâncias na mesma máquina, com portas HTTP **9200**, **9201** e **9202** |
