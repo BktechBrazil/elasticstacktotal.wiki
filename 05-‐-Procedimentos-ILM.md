@@ -441,6 +441,10 @@ DELETE /_ilm/policy/policy-vendas
  
 Neste laboratório vamos criar uma policy mais próxima de produção, com três fases ativas, `shrink` na fase warm e redução de réplicas na fase cold. O objetivo é ver o comportamento completo do ciclo de vida antes da deleção.
  
+> **Por que os índices deste lab não começam com `logs-`?** O Elasticsearch já vem com index templates nativos, todos com `priority` 100, para padrões como `logs-*-*` e `metrics-*-*`. Esses templates criam **data streams** e usam as ILM policies gerenciadas (`logs@lifecycle`, por exemplo). Um índice chamado `logs-completa-000001` corresponde ao padrão `logs-*-*`. Como o nosso template não define `priority` (vale 0), o template nativo vence: o índice passa a ser tratado como data stream, e a criação manual com alias e a nossa policy deixam de funcionar. Por isso, os labs usam o prefixo `aplicacao-`. A documentação oficial recomenda evitar colisões de padrão com os templates nativos (veja [Templates — Avoid index pattern collisions](https://www.elastic.co/docs/manage-data/data-store/templates#avoid-index-pattern-collisions)).
+ 
+> **Intervalo do ILM**: a limpeza do Lab 1 restaurou o `indices.lifecycle.poll_interval` para o padrão (10 minutos). Para observar as transições deste lab em poucos minutos, execute de novo o Passo 1 do Lab 1 (`"indices.lifecycle.poll_interval": "10s"`) e restaure o valor padrão ao final.
+ 
 > **Pré-requisito**: os nodes do cluster precisam ter os roles de tier configurados (data_hot, data_warm, data_cold) conforme o Lab 4.4. Se o cluster estiver com a configuração padrão (todos os roles em todos os nodes), as actions de `migrate` do ILM ainda funcionam — o Elasticsearch simplesmente não vai mover os shards entre nodes diferentes porque todos têm todos os roles. O comportamento do ciclo de vida é o mesmo.
  
 ---
@@ -448,7 +452,7 @@ Neste laboratório vamos criar uma policy mais próxima de produção, com três
 ### Passo 1 — Criar a policy completa
  
 ```json
-PUT /_ilm/policy/policy-logs-completa
+PUT /_ilm/policy/policy-aplicacao-completa
 {
   "policy": {
     "phases": {
@@ -502,15 +506,15 @@ Explicação das ações adicionais em relação ao Lab 1:
 ### Passo 2 — Criar o index template
  
 ```json
-PUT /_index_template/template-logs-completa
+PUT /_index_template/template-aplicacao-completa
 {
-  "index_patterns": ["logs-completa-*"],
+  "index_patterns": ["aplicacao-completa-*"],
   "template": {
     "settings": {
       "number_of_shards": 1,
       "number_of_replicas": 1,
-      "index.lifecycle.name": "policy-logs-completa",
-      "index.lifecycle.rollover_alias": "logs-completa"
+      "index.lifecycle.name": "policy-aplicacao-completa",
+      "index.lifecycle.rollover_alias": "aplicacao-completa"
     },
     "mappings": {
       "properties": {
@@ -529,10 +533,10 @@ PUT /_index_template/template-logs-completa
 ### Passo 3 — Criar o índice inicial
  
 ```json
-PUT /logs-completa-000001
+PUT /aplicacao-completa-000001
 {
   "aliases": {
-    "logs-completa": {
+    "aplicacao-completa": {
       "is_write_index": true
     }
   }
@@ -545,28 +549,28 @@ PUT /logs-completa-000001
  
 ```json
 POST /_bulk
-{ "index": { "_index": "logs-completa" } }
+{ "index": { "_index": "aplicacao-completa" } }
 { "@timestamp": "2026-05-01T10:00:00Z", "mensagem": "Serviço iniciado", "nivel": "INFO", "servico": "api-gateway" }
-{ "index": { "_index": "logs-completa" } }
+{ "index": { "_index": "aplicacao-completa" } }
 { "@timestamp": "2026-05-01T10:01:00Z", "mensagem": "Conexão estabelecida", "nivel": "INFO", "servico": "auth-service" }
-{ "index": { "_index": "logs-completa" } }
+{ "index": { "_index": "aplicacao-completa" } }
 { "@timestamp": "2026-05-01T10:02:00Z", "mensagem": "Timeout na chamada ao banco", "nivel": "ERROR", "servico": "api-gateway" }
-{ "index": { "_index": "logs-completa" } }
+{ "index": { "_index": "aplicacao-completa" } }
 { "@timestamp": "2026-05-01T10:03:00Z", "mensagem": "Retry bem-sucedido", "nivel": "WARN", "servico": "api-gateway" }
-{ "index": { "_index": "logs-completa" } }
+{ "index": { "_index": "aplicacao-completa" } }
 { "@timestamp": "2026-05-01T10:04:00Z", "mensagem": "Cache invalidado", "nivel": "DEBUG", "servico": "cache-service" }
 ```
  
 Acompanhe as transições com:
  
 ```json
-GET /logs-completa-*/_ilm/explain
+GET /aplicacao-completa-*/_ilm/explain
 ```
  
 Observe como o índice transita pelo hot → warm → cold → delete ao longo dos minutos configurados. Em cada fase, verifique também o número de réplicas:
  
 ```json
-GET /_cat/indices/logs-completa-*?v&h=index,pri,rep,status,health
+GET /_cat/indices/aplicacao-completa-*?v&h=index,pri,rep,status,health
 ```
  
 ---
@@ -583,9 +587,9 @@ PUT /_cluster/settings
 ```
  
 ```json
-DELETE /logs-completa-*
-DELETE /_index_template/template-logs-completa
-DELETE /_ilm/policy/policy-logs-completa
+DELETE /aplicacao-completa-*
+DELETE /_index_template/template-aplicacao-completa
+DELETE /_ilm/policy/policy-aplicacao-completa
 ```
  
 ```json
@@ -618,31 +622,55 @@ Os erros mais frequentes de ILM em produção são:
  
 ### Simulando um erro — alias ausente
  
-Vamos criar um índice **sem o alias correto** e observar o que o ILM reporta:
+> **Intervalo do ILM**: assim como no Lab 2, ajuste `indices.lifecycle.poll_interval` para `10s` antes de começar e restaure o padrão ao final.
+ 
+A policy do Lab 2 foi removida na limpeza daquele lab. Crie uma policy simples só para este exercício:
  
 ```json
-PUT /logs-erro-000001
-```
- 
-```json
-PUT /_index_template/template-logs-erro
+PUT /_ilm/policy/policy-aplicacao-erro
 {
-  "index_patterns": ["logs-erro-*"],
-  "template": {
-    "settings": {
-      "number_of_shards": 1,
-      "number_of_replicas": 1,
-      "index.lifecycle.name": "policy-logs-completa",
-      "index.lifecycle.rollover_alias": "logs-erro"
+  "policy": {
+    "phases": {
+      "hot": {
+        "min_age": "0ms",
+        "actions": {
+          "rollover": {
+            "max_docs": 1
+          }
+        }
+      }
     }
   }
 }
 ```
  
-O índice foi criado, o template está configurado, mas o alias `logs-erro` com `is_write_index: true` não existe. Insira um documento e aguarde o ILM tentar o rollover:
+Crie o template **antes** do índice. O template só é aplicado no momento da criação do índice; um índice criado antes do template não recebe as configurações de ILM.
  
 ```json
-POST /logs-erro-000001/_doc
+PUT /_index_template/template-aplicacao-erro
+{
+  "index_patterns": ["aplicacao-erro-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "index.lifecycle.name": "policy-aplicacao-erro",
+      "index.lifecycle.rollover_alias": "aplicacao-erro"
+    }
+  }
+}
+```
+ 
+Agora crie o índice **sem o alias** e observe o que o ILM reporta:
+ 
+```json
+PUT /aplicacao-erro-000001
+```
+ 
+O índice foi criado, o template está configurado, mas o alias `aplicacao-erro` com `is_write_index: true` não existe. Insira um documento e aguarde o ILM tentar o rollover:
+ 
+```json
+POST /aplicacao-erro-000001/_doc
 {
   "@timestamp": "2026-05-01T10:00:00Z",
   "mensagem": "Teste de erro ILM"
@@ -652,7 +680,7 @@ POST /logs-erro-000001/_doc
 Após alguns segundos, consulte o estado do ILM:
  
 ```json
-GET /logs-erro-000001/_ilm/explain
+GET /aplicacao-erro-000001/_ilm/explain
 ```
  
 Você verá o campo `step_info` com um erro descrevendo que o alias não está configurado. Para ver só índices com erro em todo o cluster:
@@ -671,8 +699,8 @@ POST /_aliases
   "actions": [
     {
       "add": {
-        "index": "logs-erro-000001",
-        "alias": "logs-erro",
+        "index": "aplicacao-erro-000001",
+        "alias": "aplicacao-erro",
         "is_write_index": true
       }
     }
@@ -683,13 +711,13 @@ POST /_aliases
 Agora instrua o ILM a tentar novamente:
  
 ```json
-POST /logs-erro-000001/_ilm/retry
+POST /aplicacao-erro-000001/_ilm/retry
 ```
  
 Verifique que o erro foi resolvido:
  
 ```json
-GET /logs-erro-000001/_ilm/explain
+GET /aplicacao-erro-000001/_ilm/explain
 ```
  
 ### Limpeza
@@ -700,8 +728,9 @@ PUT /_cluster/settings
 ```
  
 ```json
-DELETE /logs-erro-*
-DELETE /_index_template/template-logs-erro
+DELETE /aplicacao-erro-*
+DELETE /_index_template/template-aplicacao-erro
+DELETE /_ilm/policy/policy-aplicacao-erro
 ```
  
 ```json
