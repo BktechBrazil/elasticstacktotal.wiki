@@ -384,17 +384,6 @@ POST /_ilm/move/vendas-000001
  
 ### Passo 10 — Limpeza ao final do lab
  
-Restaurar o intervalo de verificação do ILM para o valor padrão:
- 
-```json
-PUT /_cluster/settings
-{
-  "persistent": {
-    "indices.lifecycle.poll_interval": null
-  }
-}
-```
- 
 Por padrão, o Elasticsearch bloqueia deleções usando wildcard (`*`) para evitar remoção acidental de dados. Antes de deletar os índices do lab, é necessário desabilitar essa proteção temporariamente:
  
 ```json
