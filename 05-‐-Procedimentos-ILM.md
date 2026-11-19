@@ -441,15 +441,20 @@ DELETE /_ilm/policy/policy-vendas
  
 Neste laboratório vamos criar uma policy mais próxima de produção, com três fases ativas, `shrink` na fase warm e redução de réplicas na fase cold. O objetivo é ver o comportamento completo do ciclo de vida antes da deleção.
  
-> **Por que os índices deste lab não começam com `logs-`?** O Elasticsearch já vem com index templates nativos, todos com `priority` 100, para padrões como `logs-*-*` e `metrics-*-*`. Esses templates criam **data streams** e usam as ILM policies gerenciadas (`logs@lifecycle`, por exemplo). Um índice chamado `logs-completa-000001` corresponde ao padrão `logs-*-*`. Como o nosso template não define `priority` (vale 0), o template nativo vence: o índice passa a ser tratado como data stream, e a criação manual com alias e a nossa policy deixam de funcionar. Por isso, os labs usam o prefixo `aplicacao-`. A documentação oficial recomenda evitar colisões de padrão com os templates nativos (veja [Templates — Avoid index pattern collisions](https://www.elastic.co/docs/manage-data/data-store/templates#avoid-index-pattern-collisions)).
- 
-> **Intervalo do ILM**: a limpeza do Lab 1 restaurou o `indices.lifecycle.poll_interval` para o padrão (10 minutos). Para observar as transições deste lab em poucos minutos, execute de novo o Passo 1 do Lab 1 (`"indices.lifecycle.poll_interval": "10s"`) e restaure o valor padrão ao final.
- 
-> **Pré-requisito**: os nodes do cluster precisam ter os roles de tier configurados (data_hot, data_warm, data_cold) conforme o Lab 4.4. Se o cluster estiver com a configuração padrão (todos os roles em todos os nodes), as actions de `migrate` do ILM ainda funcionam — o Elasticsearch simplesmente não vai mover os shards entre nodes diferentes porque todos têm todos os roles. O comportamento do ciclo de vida é o mesmo.
- 
 ---
- 
+
 ### Passo 1 — Criar a policy completa
+
+Por padrão, o ILM verifica as condições das policies a cada 10 minutos. Para o lab, vamos reduzir para 10 segundos:
+ 
+```json
+PUT /_cluster/settings
+{
+  "persistent": {
+    "indices.lifecycle.poll_interval": "10s"
+  }
+}
+```
  
 ```json
 PUT /_ilm/policy/policy-aplicacao-completa
