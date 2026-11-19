@@ -627,8 +627,6 @@ Os erros mais frequentes de ILM em produção são:
  
 ### Simulando um erro — alias ausente
  
-> **Intervalo do ILM**: assim como no Lab 2, ajuste `indices.lifecycle.poll_interval` para `10s` antes de começar e restaure o padrão ao final.
- 
 A policy do Lab 2 foi removida na limpeza daquele lab. Crie uma policy simples só para este exercício:
  
 ```json
@@ -743,6 +741,15 @@ PUT /_cluster/settings
 { "persistent": { "action.destructive_requires_name": null } }
 ```
  
+```json
+PUT /_cluster/settings
+{
+  "persistent": {
+    "indices.lifecycle.poll_interval": null
+  }
+}
+```
+
 ---
  
 ## 5.5 - Gerenciando policies via Kibana
