@@ -18,7 +18,7 @@ A arquitetura do Elasticsearch é construída em torno de alguns conceitos funda
  
 ### 2.2.1 - Cluster
  
-Um cluster é um conjunto de um ou mais nodes (servidores) que trabalham juntos para armazenar dados e processar operações de busca e indexação. Todo cluster tem um nome único, definido pelo parâmetro `cluster.name` no arquivo `elasticsearch.yml`. Nodes só se juntam a um cluster se compartilharem o mesmo nome.
+Um cluster é um conjunto de um ou mais nodes (servidores) que trabalham juntos para armazenar dados e processar operações de busca e indexação. Todo cluster tem um nome único, definido pelo parâmetro `cluster.name` no arquivo `elasticsearch.yml`. Nodes só se juntam a um cluster se compartilharem o mesmo nome — e, além disso, precisam alcançar o cluster pela configuração de discovery e, com a segurança ativa, ingressar por meio de um enrollment token.
  
 ### 2.2.2 - Node e tipos de node
  
@@ -52,7 +52,7 @@ O Elasticsearch distribui shards e réplicas automaticamente entre os nodes disp
  
 ### 2.2.6 - Escalabilidade
  
-Para aumentar a capacidade do cluster, basta adicionar novos nodes. O Elasticsearch redistribui os shards automaticamente, sem necessidade de parar o serviço ou reindexar os dados.
+Para aumentar a capacidade do cluster, basta adicionar novos nodes. O Elasticsearch redistribui os shards automaticamente, sem necessidade de parar o serviço ou reindexar os dados. O número de shards primários, porém, é definido na criação do índice: o que se redistribui são os shards já existentes.
  
 ---
  
@@ -62,12 +62,12 @@ Para quem vem de bancos de dados relacionais, esta tabela ajuda a criar uma refe
  
 | Banco de dados relacional | Elasticsearch |
 |:-------------------------:|:-------------:|
-| Banco de dados | Índice |
-| Tabela | ~~Tipo~~ (removido) |
+| Banco de dados | Cluster |
+| Tabela | Índice |
 | Linha | Documento |
 | Coluna | Campo (field) |
  
-**Sobre o conceito de "tipo"**: nas versões antigas do Elasticsearch (até a 6.x), um índice podia conter múltiplos "tipos", que funcionavam de forma parecida com tabelas. Esse conceito foi depreciado na versão 7.x e **removido completamente a partir da versão 8.0**. No Elasticsearch 9.x, cada índice comporta apenas um tipo de documento. A analogia mais próxima hoje é: um índice equivale a uma tabela, e o cluster equivale ao banco de dados.
+**Sobre o conceito de "tipo"**: nas versões antigas do Elasticsearch (até a 6.x), um índice podia conter múltiplos "tipos", que funcionavam de forma parecida com tabelas. Esse conceito foi depreciado na versão 7.x e **removido completamente a partir da versão 8.0**. No Elasticsearch 9.x, cada índice comporta apenas um tipo de documento. Por isso, a analogia da tabela acima associa o índice à tabela e o cluster ao banco de dados; materiais antigos que associam a tabela ao "tipo" estão desatualizados.
  
 A diferença mais importante do modelo relacional é que o Elasticsearch **não usa JOINs** entre índices. Em vez de normalizar os dados em múltiplas tabelas, a prática recomendada é desnormalizar — armazenar em um único documento todas as informações que serão consultadas juntas.
  
@@ -92,7 +92,7 @@ Tudo isso aparece impresso no terminal na primeira inicialização. **Guarde a s
  
 ### Configuração da máquina do lab
  
-- **RAM**: 21 GB disponíveis — 4 GB de heap por node (12 GB no total para o ES) + 2 GB para o Logstash + margem para Beats e sistema operacional
+- **RAM**: 24 GB — 4 GB de heap por node (12 GB no total para o ES, exatamente 50% da RAM) + 2 GB para o Logstash + margem para Beats, Kibana e sistema operacional. Swap desativado
 - **Disco**: 300 GB disponíveis — espaço confortável para os dados do lab, logs de transação (translogs) e segmentos do Lucene gerados durante os exercícios de ingestão
 - **Acesso à internet** para download dos pacotes
  
@@ -111,7 +111,7 @@ useradd -d /opt/elastic -m elastic
 # Ajusta os limites de arquivos abertos para o usuário elastic
 echo "elastic - nofile 65536" >> /etc/security/limits.conf
  
-# Desativa o uso de swap (o ES tem desempenho muito ruim com swap ativo)
+# Reduz ao mínimo o uso de swap (o ES tem desempenho muito ruim com swap ativo)
 echo "vm.swappiness = 1" >> /etc/sysctl.conf
  
 # Aumenta o limite de áreas de memória mapeada (exigido pelo Lucene)
@@ -170,7 +170,7 @@ network.host: 0.0.0.0
  
 A heap é a memória alocada para a JVM do Elasticsearch. Duas regras devem sempre ser respeitadas:
  
-- **Nunca ultrapassar 30 GB** — acima desse limite a JVM desativa uma otimização interna chamada Compressed OOPs e o desempenho cai
+- **Não ultrapassar cerca de 30 GB** — perto de 32 GB a JVM deixa de usar uma otimização interna chamada Compressed OOPs e o desempenho cai
 - **Nunca alocar mais de 50% da RAM disponível** — a metade restante precisa ficar livre para o Lucene usar como cache de disco (file system cache), que é tão importante quanto a heap para o desempenho de buscas
  
 ```bash
@@ -204,7 +204,7 @@ Aguarde alguns segundos e verifique o log para confirmar que o cluster subiu:
 tail -f /opt/elastic/elastic-node1/logs/cluster-lab.log
 ```
  
-Na primeira inicialização, a saída do terminal (ou do log) exibirá algo semelhante a:
+Na primeira inicialização, a saída do terminal exibirá algo semelhante ao bloco abaixo. Ao iniciar com `-d`, essas informações podem não aparecer; nesse caso, redefina a senha com `elasticsearch-reset-password` (veja a seção seguinte) e gere o token do Kibana quando for instalá-lo.
  
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
