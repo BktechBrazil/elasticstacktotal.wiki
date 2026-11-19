@@ -525,30 +525,6 @@ O assistente apresenta as instruções de instalação na aba **Linux Tar**. As 
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/5.png" alt="Assistente com instruções de instalação do Elastic Agent" width="800"/>
 
-Como `root`, baixe e confira o pacote:
-
-```bash
-mkdir -p /tmp/aula07-agent
-cd /tmp/aula07-agent
-curl -fSLO https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-9.4.0-linux-x86_64.tar.gz
-curl -fSLO https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-9.4.0-linux-x86_64.tar.gz.sha512
-sha512sum -c elastic-agent-9.4.0-linux-x86_64.tar.gz.sha512
-```
-
-Após o checksum indicar `OK`, extraia o pacote e execute o comando de instalação gerado pelo Kibana. Ele tem o formato abaixo; substitua os valores entre `< >`:
-
-```bash
-tar -xzf elastic-agent-9.4.0-linux-x86_64.tar.gz
-cd elastic-agent-9.4.0-linux-x86_64
-
-./elastic-agent install --install-servers \
-  --fleet-server-es=https://<IP-da-VM>:9200 \
-  --fleet-server-service-token=<service-token> \
-  --fleet-server-policy=fleet-server-policy \
-  --fleet-server-es-ca-trusted-fingerprint=<fingerprint-da-CA> \
-  --fleet-server-port=8220
-```
-
 Confirme a instalação como serviço quando solicitado.
 
 | Parâmetro | Função |
