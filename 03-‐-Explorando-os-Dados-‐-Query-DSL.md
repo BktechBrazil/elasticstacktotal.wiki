@@ -18,7 +18,7 @@ GET /nome-do-indice/_search
 Existem dois contextos de consulta com comportamentos distintos:
  
 - **Query context**: o Elasticsearch calcula um score de relevância para cada documento retornado. Usado quando a ordem de relevância importa — por exemplo, em buscas de texto livre.
-- **Filter context**: o Elasticsearch apenas verifica se o documento corresponde ou não ao critério, sem calcular score. É mais rápido porque os resultados são cacheados. Usado para filtros exatos como datas, status, IDs e valores numéricos.
+- **Filter context**: o Elasticsearch apenas verifica se o documento corresponde ou não ao critério, sem calcular score. É mais rápido porque não há cálculo de relevância, e o resultado pode ser reaproveitado em cache. Usado para filtros exatos como datas, status, IDs e valores numéricos.
  
 Na prática, a maioria das queries combina os dois contextos: usa filter para reduzir o conjunto de documentos e query para ranquear os resultados relevantes dentro desse conjunto.
  
@@ -210,6 +210,8 @@ POST /cadastro_clientes/_delete_by_query
   }
 }
 ```
+
+> **Estado do índice após o CRUD**: a partir daqui, o `cadastro_clientes` tem **8 documentos** (códigos 5 a 12). O documento 1 e os códigos menores que 5 foram removidos, e todas as mulheres passaram a ter o endereço "Endereço Atualizado". Os exemplos das próximas seções consideram esse estado.
  
 ---
  
@@ -235,7 +237,7 @@ GET /cadastro_clientes/_search
  
 Para a segunda página com 5 resultados por página, use `from: 5`. Para a terceira, `from: 10`, e assim por diante.
  
-> **Limitação**: a combinação de `from + size` não pode ultrapassar 10.000 por padrão (parâmetro `index.max_result_window`). Para conjuntos maiores que isso, é necessário ajustar esse parâmetro no índice ou adotar outras estratégias de paginação.
+> **Limitação**: a combinação de `from + size` não pode ultrapassar 10.000 por padrão (parâmetro `index.max_result_window`). Para percorrer conjuntos maiores, a estratégia recomendada é o `search_after`, combinado com um point in time (PIT).
  
 ### Ordenação com `sort`
  
@@ -399,6 +401,8 @@ GET /cadastro_clientes/_search
 ### Fuzzy Query
  
 Encontra termos parecidos com o termo buscado, tolerando erros de digitação. O grau de tolerância é baseado na distância de edição entre os termos (quantas letras precisam ser alteradas para transformar um no outro).
+
+> O `fuzzy` não analisa o valor buscado. Como o campo `text` guarda os termos em minúsculas, escreva o valor também em minúsculas: `tiexeira` encontra `teixeira` com uma única edição (a troca de posição de duas letras).
  
 ```json
 GET /cadastro_clientes/_search
@@ -406,7 +410,7 @@ GET /cadastro_clientes/_search
   "query": {
     "fuzzy": {
       "nome_completo": {
-        "value": "Tiexeira"
+        "value": "tiexeira"
       }
     }
   }
@@ -427,6 +431,8 @@ GET /cadastro_clientes/_search
   }
 }
 ```
+
+> Diferente do `match_phrase`, o `AND` não exige ordem nem proximidade: o documento com "Sexta Avenida" também é retornado. Sem `default_field`, a busca considera todos os campos do índice.
  
 ### Boosting Query
  
@@ -642,7 +648,9 @@ GET /saldo/_search
 }
 ```
  
-> **Nota sobre `cardinality`**: o resultado é aproximado, não exato. O Elasticsearch usa o algoritmo HyperLogLog++ para calcular cardinalidade em escala — a margem de erro padrão é de 5%, configurável com o parâmetro `precision_threshold`.
+> **Nota sobre `cardinality`**: o Elasticsearch usa o algoritmo HyperLogLog++. Abaixo do `precision_threshold` (padrão de 3.000 valores distintos), o resultado é praticamente exato; acima dele, passa a ser aproximado, em troca de uso de memória constante.
+
+> **Nota sobre `percentiles`**: os percentis também são aproximados (algoritmo TDigest). No índice `saldo`, a mediana (p50, perto de 2.050) fica bem abaixo da média (2.680), porque a conta de 9.000 puxa a média para cima: um bom exemplo de por que percentis são preferidos para medir tempos de resposta.
  
 ---
  
@@ -678,6 +686,8 @@ GET /saldo/_search
   }
 }
 ```
+
+> No `range`, o limite `from` é inclusivo e o `to` é exclusivo: o saldo de 1.000 cai na faixa de 1.000 a 3.000, e o de 3.000 cai na última faixa. A primeira faixa fica vazia.
  
 ```json
 GET /saldo/_search
