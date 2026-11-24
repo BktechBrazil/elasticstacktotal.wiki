@@ -496,7 +496,7 @@ ip        heap.percent ram.percent cpu load_1m load_5m load_15m node.role  maste
 127.0.0.1           11          72   1    0.10    0.12     0.10 cdfhilmrst -      node3
 ```
  
-O asterisco (`*`) na coluna `master` indica o node eleito como master do cluster. O endereço exibido pode variar: o node1, configurado com `network.host: 0.0.0.0`, aparece com o IP da VM, enquanto node2 e node3 aparecem em `127.0.0.1`. O endereço exibido pode variar: o node1, configurado com `network.host: 0.0.0.0`, aparece com o IP da VM, enquanto node2 e node3 aparecem em `127.0.0.1`.
+O asterisco (`*`) na coluna `master` indica o node eleito como master do cluster. O endereço exibido pode variar: o node1, configurado com `network.host: 0.0.0.0`, aparece com o IP da VM, enquanto node2 e node3 aparecem em `127.0.0.1`.
  
 ---
  
