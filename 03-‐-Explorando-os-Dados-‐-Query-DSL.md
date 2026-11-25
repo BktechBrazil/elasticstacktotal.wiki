@@ -823,11 +823,7 @@ GET /saldo/_search
  
 A pipeline aggregation `avg_bucket` opera sobre os resultados da agregação `saldo_por_sexo`, calculando a média das médias de cada bucket. O `buckets_path` usa a notação `agregacao_pai>agregacao_filha` para referenciar o resultado desejado.
 
----
-
-### Laboratório complementar de agregações
-
-Os comandos a seguir também usam o índice `saldo` e aprofundam funções que aparecem nas tabelas acima.
+Na sequência do laboratório, os comandos a seguir usam as demais funções das tabelas acima, também no índice `saldo`.
 
 **Agregação sobre o resultado de uma query** — a agregação considera apenas os documentos que atendem à `query`:
 
