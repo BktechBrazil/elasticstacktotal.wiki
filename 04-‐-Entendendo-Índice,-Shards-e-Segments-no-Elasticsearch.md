@@ -69,6 +69,109 @@ Escolher o número correto de shards é uma das decisões mais importantes ao cr
  
 > **Exemplo prático**: se você espera ter um índice de 100 GB, o ideal é criar entre 2 e 10 shards primários. Se o índice vai crescer ao longo do tempo via rollover (como em logs), mantenha cada índice gerado pelo rollover entre 10 GB e 50 GB ajustando as condições de rollover no ILM.
  
+### Laboratório: observando segments
+
+Este laboratório mostra o ciclo de vida dos segments em um índice pequeno. Execute no **Kibana Dev Tools**.
+
+**Criar um índice com um shard e sem réplicas:**
+
+```json
+PUT /segmentos_lab
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  }
+}
+```
+
+**Inserir três documentos e forçar um refresh:**
+
+```json
+POST /_bulk
+{ "index" : { "_index" : "segmentos_lab", "_id" : "1" } }
+{ "produto": "teclado", "preco": 150 }
+{ "index" : { "_index" : "segmentos_lab", "_id" : "2" } }
+{ "produto": "mouse", "preco": 80 }
+{ "index" : { "_index" : "segmentos_lab", "_id" : "3" } }
+{ "produto": "monitor", "preco": 900 }
+```
+
+```json
+POST /segmentos_lab/_refresh
+```
+
+> O refresh transforma o buffer de memória em um segment pesquisável. Por padrão, ele acontece a cada segundo; aqui ele é forçado para o resultado ser imediato.
+
+**Ver os segments do índice:**
+
+```json
+GET /_cat/segments/segmentos_lab?v
+```
+
+> Um segment, com `docs.count` igual a 3.
+
+**Inserir mais dois documentos, fazer refresh e ver de novo:**
+
+```json
+POST /_bulk
+{ "index" : { "_index" : "segmentos_lab", "_id" : "4" } }
+{ "produto": "headset", "preco": 300 }
+{ "index" : { "_index" : "segmentos_lab", "_id" : "5" } }
+{ "produto": "webcam", "preco": 250 }
+```
+
+```json
+POST /segmentos_lab/_refresh
+```
+
+```json
+GET /_cat/segments/segmentos_lab?v
+```
+
+> Dois segments: o primeiro continua com 3 documentos, porque segments são imutáveis, e o novo tem 2.
+
+**Apagar um documento:**
+
+```json
+DELETE /segmentos_lab/_doc/1
+```
+
+```json
+POST /segmentos_lab/_refresh
+```
+
+```json
+GET /_cat/segments/segmentos_lab?v
+```
+
+> O documento não sai do segment: a coluna `docs.deleted` passa a 1 no primeiro segment.
+
+**Forçar o merge em um único segment:**
+
+```json
+POST /segmentos_lab/_forcemerge?max_num_segments=1
+```
+
+```json
+GET /_cat/segments/segmentos_lab?v
+```
+
+> Um único segment com 4 documentos e `docs.deleted` igual a 0: o merge descartou o documento apagado. Se `docs.deleted` ainda aparecer com 1, aguarde cerca de 30 segundos e repita o `_forcemerge`: logo após a exclusão, o Elasticsearch pode reter a operação por alguns instantes. Em produção, o `_forcemerge` é indicado apenas para índices que não recebem mais escrita.
+
+**Confirmar que o número de primários não pode ser alterado:**
+
+```json
+PUT /segmentos_lab/_settings
+{
+  "index": {
+    "number_of_shards": 2
+  }
+}
+```
+
+> O Elasticsearch recusa a alteração com um erro `illegal_argument_exception`, porque `number_of_shards` não é uma configuração dinâmica. É a consequência prática da fórmula de roteamento vista acima.
+
 ---
  
 ## 4.2 - Alocação e roteamento de shards
@@ -139,7 +242,7 @@ Com 1 réplica: `1,35 GB × 2 = ~2,7 GB`
  
 **Passo 3 — Estimar a memória (heap) necessária:**
  
-A regra da Elastic é: no máximo **20 shards por GB de heap**. Se você tem 100 shards no cluster e cada node tem 4 GB de heap, você precisa de pelo menos 5 nodes apenas para gerenciar os shards sem pressão de memória.
+A regra da Elastic é: no máximo **20 shards por GB de heap**. Um node com 4 GB de heap comporta até 80 shards (20 × 4). Se o cluster terá 100 shards, são necessários pelo menos 2 nodes com 4 GB de heap (100 ÷ 80 = 1,25, arredondado para cima) apenas para gerenciar os shards sem pressão de memória.
  
 **Passo 4 — Definir o perfil de carga:**
  
@@ -151,6 +254,22 @@ O dimensionamento muda dependendo do perfil de uso:
 | **Consulta intensiva** | Muitas buscas simultâneas, pouca escrita | Mais réplicas, mais nodes data, memória RAM para cache do Lucene |
 | **Misto** | Equilíbrio entre escrita e leitura | Arquitetura Hot-Warm com separação clara de tiers |
  
+**Exercício completo de capacity planning:**
+
+Uma aplicação gera **5 milhões de logs por dia**, com **800 bytes** em média por documento. Os logs ficam **30 dias** disponíveis, com **1 réplica**, e o fator de índice estimado é **1,5**. Cada node tem **4 GB de heap**.
+
+| Passo | Cálculo | Resultado |
+|-------|---------|-----------|
+| Volume por dia | 5.000.000 × 800 bytes × 1,5 | ~6 GB por dia |
+| Volume total | 6 GB × 30 dias | ~180 GB |
+| Disco com réplica | 180 GB × (1 + 1) | ~360 GB |
+| Disco com folga | 360 GB ÷ 0,85 (low watermark) | ~424 GB |
+| Shards por índice diário | 6 GB por dia: abaixo de 10 GB | 1 primário + 1 réplica |
+| Shards no cluster | 30 índices × 2 shards | 60 shards |
+| Heap mínimo | 60 shards ÷ 20 shards por GB | 3 GB de heap no total |
+
+> A folga de disco considera o low watermark: acima de 85% de uso, o node deixa de receber novos shards. Com índices diários de 6 GB, um primário por índice basta; se o volume diário passar de 50 GB, o índice diário precisa de mais primários ou de rollover por tamanho, tema do ILM.
+
 > **Referência oficial**: [elastic.co/docs/deploy-manage/production-guidance/sizing-and-capacity-planning](https://www.elastic.co/docs/deploy-manage/production-guidance/sizing-and-capacity-planning)
  
 ---
@@ -172,6 +291,35 @@ PUT /_cluster/settings
 }
 ```
  
+**Observar o efeito da alocação desativada:**
+
+Com a alocação desativada (`none`), nem os shards de um índice novo são alocados. Antes de reativar, crie um índice de teste:
+
+```json
+PUT /teste_alocacao
+```
+
+> A resposta demora cerca de 30 segundos e retorna `"acknowledged" : true` com `"shards_acknowledged" : false`: o índice foi criado, mas nenhum shard pôde ser iniciado. É o comportamento esperado.
+
+```json
+GET /_cat/shards/teste_alocacao?v
+```
+
+> Os shards aparecem como `UNASSIGNED`, e o cluster fica red, porque nem o primário pôde ser alocado.
+
+Para descobrir o motivo de um shard não estar alocado, use a API de explicação, indicando o shard primário:
+
+```json
+GET /_cluster/allocation/explain
+{
+  "index": "teste_alocacao",
+  "shard": 0,
+  "primary": true
+}
+```
+
+> A resposta indica que a alocação está desativada pela configuração `cluster.routing.allocation.enable`. Depois de reativar a alocação com `all`, repita o `GET /_cat/shards/teste_alocacao?v`: os shards passam a `STARTED`.
+
 **Reativar a alocação de shards:**
  
 ```json
@@ -402,6 +550,21 @@ PUT /hot_index
 GET /_cat/shards/hot_index?v
 ```
  
+> O índice fica yellow: a réplica não pode ficar no mesmo node do primário, e só existe um node em cada tier. Para o laboratório, a réplica pode ser removida:
+
+```json
+PUT /hot_index/_settings
+{
+  "index.number_of_replicas": 0
+}
+```
+
+```json
+GET /_cat/indices/hot_index?v
+```
+
+> Com zero réplicas, o índice volta a green. Em produção, cada tier tem pelo menos dois nodes, justamente para abrigar as réplicas.
+
 **Mover o índice para o tier warm:**
  
 ```json

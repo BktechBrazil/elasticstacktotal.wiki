@@ -822,3 +822,163 @@ GET /saldo/_search
 ```
  
 A pipeline aggregation `avg_bucket` opera sobre os resultados da agregação `saldo_por_sexo`, calculando a média das médias de cada bucket. O `buckets_path` usa a notação `agregacao_pai>agregacao_filha` para referenciar o resultado desejado.
+
+---
+
+### Laboratório complementar de agregações
+
+Os comandos a seguir também usam o índice `saldo` e aprofundam funções que aparecem nas tabelas acima.
+
+**Agregação sobre o resultado de uma query** — a agregação considera apenas os documentos que atendem à `query`:
+
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "query": {
+    "term": { "sexo": "feminino" }
+  },
+  "aggs": {
+    "maior_saldo": { "max": { "field": "saldo" } },
+    "media_saldo": { "avg": { "field": "saldo" } }
+  }
+}
+```
+
+> Resultado: maior saldo de 2.200 e média de 1.760, calculados só sobre as cinco contas femininas.
+
+**Estatística por grupo** — `terms` por sexo com `stats` em cada bucket:
+
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "saldo_por_sexo": {
+      "terms": { "field": "sexo" },
+      "aggs": {
+        "resumo": { "stats": { "field": "saldo" } }
+      }
+    }
+  }
+}
+```
+
+> Resultado: masculino com média de 3.600 (mínimo 1.800, máximo 9.000) e feminino com média de 1.760 (mínimo 1.000, máximo 2.200).
+
+**Buckets por critério** — `filters` cria um bucket para cada query:
+
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "por_faixa": {
+      "filters": {
+        "filters": {
+          "ate_2000":      { "range": { "saldo": { "lte": 2000 } } },
+          "acima_de_2000": { "range": { "saldo": { "gt": 2000 } } }
+        }
+      }
+    }
+  }
+}
+```
+
+> Resultado: 5 contas em cada bucket.
+
+**Histograma com soma acumulada** — `histogram` agrupa em faixas fixas e `cumulative_sum` acumula a contagem ao longo dos buckets:
+
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "faixas_de_1000": {
+      "histogram": {
+        "field": "saldo",
+        "interval": 1000
+      },
+      "aggs": {
+        "contas_acumuladas": {
+          "cumulative_sum": { "buckets_path": "_count" }
+        }
+      }
+    }
+  }
+}
+```
+
+> Resultado: 4 contas na faixa de 1.000, 4 na de 2.000, 1 na de 3.000, faixas vazias de 4.000 a 8.000 e 1 conta na de 9.000. A soma acumulada termina em 10.
+
+**Estatística estendida** — `extended_stats` acrescenta variância, desvio padrão e os limites de dois desvios em torno da média:
+
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "saldo_estendido": {
+      "extended_stats": { "field": "saldo" }
+    }
+  }
+}
+```
+
+> Resultado: desvio padrão perto de 2.164 e `std_deviation_bounds.upper` perto de 7.007. A conta de 9.000 fica acima desse limite: é um valor atípico (outlier).
+
+**Em qual percentil está um valor** — `percentile_ranks`:
+
+```json
+GET /saldo/_search
+{
+  "size": 0,
+  "aggs": {
+    "posicao_saldo": {
+      "percentile_ranks": {
+        "field": "saldo",
+        "values": [2000, 5000]
+      }
+    }
+  }
+}
+```
+
+> Resultado aproximado: um saldo de 2.000 fica perto do percentil 50, e um saldo de 5.000, perto do percentil 90. Os valores exatos podem variar um pouco, porque o cálculo é aproximado, como no `percentiles`.
+
+**Agregações em outro índice** — as agregações funcionam em qualquer índice com campos `keyword` ou numéricos, como o `cadastro_clientes`:
+
+```json
+GET /cadastro_clientes/_search
+{
+  "size": 0,
+  "aggs": {
+    "clientes_por_sexo": {
+      "terms": { "field": "sexo" }
+    }
+  }
+}
+```
+
+> Resultado: 4 documentos em `feminino` e 4 em `masculino`, no estado do índice depois das operações CRUD.
+
+### Exercícios de agregações
+
+Resolva no Dev Tools usando os comandos desta seção, mudando apenas nomes de campos e valores.
+
+1. Qual o saldo total de cada estado?
+2. Qual o menor saldo entre os homens?
+3. Quantas contas têm saldo acima de 2.000?
+4. Qual estado tem a menor média de saldo?
+5. Quantas cidades diferentes existem no índice `saldo`?
+
+<details>
+<summary>Respostas</summary>
+
+1. `terms` por `estado` com `sum` de `saldo`: GO 13.200, AM 4.200, PE 3.100, RJ 3.000, RS 1.800, MG 1.500.
+2. `query` com `term` em `sexo: masculino` e `min` de `saldo`: 1.800.
+3. `filters` com `range` `gt: 2000`: 5 contas.
+4. `terms` por `estado`, `avg` de `saldo` e `min_bucket`: MG, com 1.500.
+5. `cardinality` de `cidade`: 6 (Recife, Rio de Janeiro, Belo Horizonte, Porto Alegre, Goiânia e Manaus).
+
+</details>
