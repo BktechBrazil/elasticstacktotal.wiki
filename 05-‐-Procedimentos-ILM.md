@@ -12,7 +12,7 @@ Antes do ILM existir, o problema de gerenciar o ciclo de vida de índices era re
 - **Curator**: uma ferramenta open source mantida pela própria Elastic que funcionava como um agendador de tarefas para índices. Melhor que scripts manuais, mas ainda era uma ferramenta externa que precisava ser instalada, configurada e monitorada separadamente.
 - **Rollover manual**: equipes criavam novos índices manualmente toda semana ou todo mês, atualizavam aliases e deletavam os antigos. Com volume alto, isso virava um processo operacional relevante.
  
-O ILM foi introduzido na versão **6.6** como feature X-Pack paga, e passou a ser **gratuito na versão 7.x**. A motivação era clara: a Elastic observava que uma grande parte dos clusters em produção tinha problemas de gestão de disco causados justamente pela falta de automação. O ILM resolveu isso de forma nativa, com visibilidade pelo Kibana e sem dependência de ferramentas externas.
+O ILM foi introduzido na versão **6.6**, já incluído na licença gratuita (Basic). A motivação era clara: a Elastic observava que uma grande parte dos clusters em produção tinha problemas de gestão de disco causados justamente pela falta de automação. O ILM resolveu isso de forma nativa, com visibilidade pelo Kibana e sem dependência de ferramentas externas.
  
 ### Por que usar ILM?
  
@@ -35,6 +35,8 @@ Uma ILM policy é composta por **fases**, cada uma com suas próprias condiçõe
 | **Delete** | Dados que não precisam mais ser retidos | Deleção do índice |
  
 Não é obrigatório usar todas as fases — uma policy pode ter apenas hot e delete, por exemplo.
+
+> Searchable snapshots, usados nas fases cold e frozen, exigem licença Enterprise e um repositório de snapshots. Os laboratórios deste módulo não usam esse recurso.
  
 ### Actions disponíveis por fase
  
@@ -178,9 +180,9 @@ PUT /_ilm/policy/policy-vendas
  
 Explicação das condições:
  
-- **Hot → Rollover**: acontece quando o índice tiver mais de 1 minuto **ou** mais de 5 documentos — o que ocorrer primeiro
+- **Hot → Rollover**: acontece quando o índice atingir 1 minuto de idade **ou** 5 documentos — o que ocorrer primeiro
 - **Warm**: o índice entra nessa fase 2 minutos após o rollover. O `forcemerge` compacta todos os segments em um único, otimizando leitura
-- **Delete**: o índice é deletado 5 minutos após entrar na fase de deleção
+- **Delete**: o índice é deletado 5 minutos após o rollover. Assim como no warm, o `min_age` de cada fase é contado a partir do rollover
  
 ---
  
@@ -610,8 +612,8 @@ Os erros mais frequentes de ILM em produção são:
 | Rollover não acontece | Índice não tem o alias configurado como `is_write_index` | Recriar o alias corretamente |
 | Rollover não acontece | Index template não tem o `rollover_alias` configurado | Corrigir o template e recriar o índice |
 | `forcemerge` trava | Node com disco insuficiente | Liberar espaço ou mover o índice para outro node |
-| `shrink` falha | Índice não está em read-only | Adicionar a action `readonly` antes do `shrink` na policy |
-| `allocate` falha | Não há nodes com o tier configurado | Configurar os roles nos nodes conforme a arquitetura Hot-Warm-Cold |
+| `shrink` não avança | Não há um node com espaço para reunir uma cópia de todos os shards do índice | Liberar espaço ou ajustar a alocação; a action `shrink` já torna o índice read-only e move os shards sozinha |
+| `migrate` não avança | Não há nodes com o tier da fase (warm ou cold) | Configurar os roles nos nodes conforme a arquitetura Hot-Warm-Cold |
 | Fase não avança | `min_age` não foi atingido | Aguardar ou usar `_ilm/move` para forçar a transição |
  
 ### Simulando um erro — alias ausente
