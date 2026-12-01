@@ -2,7 +2,7 @@
  
 O mapping define como os campos de um documento são armazenados e indexados no Elasticsearch. É equivalente ao schema de uma tabela em um banco de dados relacional — mas com diferenças importantes: no Elasticsearch, o mapping pode ser definido explicitamente antes da indexação ou inferido automaticamente pelo próprio Elasticsearch ao receber o primeiro documento.
  
-Definir o mapping explicitamente é uma boa prática em ambientes de produção. Sem isso, o Elasticsearch pode inferir tipos incorretos — por exemplo, tratar um campo de CEP como `long` em vez de `keyword` — e o mapping não pode ser alterado depois que os dados já foram indexados. Para mudar o tipo de um campo, é necessário reindexar os dados.
+Definir o mapping explicitamente é uma boa prática em ambientes de produção. Sem isso, o Elasticsearch pode inferir tipos incorretos — por exemplo, tratar um campo de CEP como `long` em vez de `keyword` — e o tipo de um campo já mapeado não pode ser alterado depois que os dados foram indexados. É possível acrescentar campos novos ao mapping, mas, para mudar o tipo de um campo existente, é necessário reindexar os dados.
  
 ### Tipos de campo (Field Data Types)
  
@@ -108,7 +108,7 @@ Além do `type`, cada campo pode receber parâmetros adicionais que controlam co
  
 | Parâmetro | Aplica a | O que faz |
 |-----------|----------|-----------|
-| `index` | Todos | Se `false`, o campo é armazenado no `_source` mas **não é indexado** — não pode ser usado em buscas ou filtros. Útil para campos grandes que só precisam ser recuperados, não filtrados. |
+| `index` | Todos | Se `false`, o campo **não é indexado**. Em campos `text`, ele deixa de poder ser pesquisado; em `keyword`, numéricos e datas, buscas e filtros ainda funcionam pelos `doc_values`, porém mais lentos. Útil para campos que quase nunca são filtrados. |
 | `store` | Todos | Se `true`, o campo é armazenado separadamente do `_source`. Raramente necessário — o `_source` já permite recuperar qualquer campo. |
 | `doc_values` | `keyword`, numéricos, datas | Estrutura de dados em disco usada para ordenação e agregações. Habilitado por padrão nesses tipos. Desabilitar economiza disco mas remove a capacidade de ordenar e agregar pelo campo. |
 | `norms` | `text` | Informações de comprimento do campo usadas no cálculo de score. Desabilitar (`"norms": false`) economiza memória em campos que são usados apenas como filtros, não para busca por relevância. |
@@ -145,7 +145,7 @@ PUT /pedidos
 }
 ```
  
-Nesse exemplo: `descricao` não usa norms (economiza memória); `status` indexa o valor `"desconhecido"` quando o campo vier nulo; `valor_bruto` é armazenado mas não indexado (só para recuperação); e o campo virtual `busca_geral` recebe cópias de outros campos para buscas combinadas.
+Nesse exemplo: `descricao` não usa norms (economiza memória); `status` indexa o valor `"desconhecido"` quando o campo vier nulo; `valor_bruto` não é indexado: continua no `_source` e disponível para agregações, mas filtros nele ficam mais lentos; e o campo virtual `busca_geral` recebe cópias de outros campos para buscas combinadas.
  
 ### Mapeamento dinâmico (Dynamic Mapping)
  
@@ -161,13 +161,14 @@ POST /clientes/_doc/1
  
 O Elasticsearch inferirá `nome` como `text` (com subcampo `keyword` automático) e `idade` como `long`.
  
-O comportamento do mapeamento dinâmico é controlado pelo parâmetro `dynamic`, com três valores possíveis:
+O comportamento do mapeamento dinâmico é controlado pelo parâmetro `dynamic`, com quatro valores possíveis:
  
 | Valor | Comportamento |
 |-------|--------------|
 | `true` (padrão) | Novos campos são detectados e adicionados ao mapping automaticamente |
 | `false` | Novos campos são aceitos e armazenados no `_source`, mas **não são indexados** — não podem ser pesquisados |
 | `strict` | Documentos com campos não mapeados são **rejeitados** com erro |
+| `runtime` | Novos campos entram no mapping como **runtime fields**: podem ser consultados, mas são calculados na hora da busca, sem ocupar espaço no índice |
  
 Exemplo com `dynamic: strict`:
  
@@ -333,7 +334,7 @@ PUT /meu_index
 }
 ```
  
-Com esse normalizer, o valor `"BOA TARDE"` será armazenado e indexado como `"boa tarde"`, tornando as buscas case-insensitive nesse campo.
+Com esse normalizer, o valor `"BOA TARDE"` será indexado como `"boa tarde"` (o `_source` continua com o valor original), tornando as buscas case-insensitive nesse campo.
  
 ```json
 POST /meu_index/_doc/
@@ -440,6 +441,12 @@ Neste laboratório, vamos criar um índice `clientes` com um mapping explícito 
  
 ### Etapa 1 — Criar o índice com mapping
  
+> Se você executou algum exemplo das seções 6.1 a 6.3, o índice `clientes` já existe e o `PUT` abaixo retorna `resource_already_exists_exception`. Nesse caso, apague o índice antes de criar:
+>
+> ```json
+> DELETE /clientes
+> ```
+ 
 ```json
 PUT /clientes
 {
@@ -515,7 +522,7 @@ Confirme que `logradouro_principal` e `logradouro_secundario` aparecem com o tip
 **Testando `dynamic: false`** — campos novos são armazenados mas não indexados:
  
 ```json
-PUT /clientes_strict
+PUT /clientes_false
 {
   "mappings": {
     "dynamic": "false",
@@ -530,7 +537,7 @@ PUT /clientes_strict
 Indexe um documento com um campo extra:
  
 ```json
-POST /clientes_strict/_doc/1
+POST /clientes_false/_doc/1
 {
   "codigo": 1,
   "nome": "Teste",
@@ -538,7 +545,24 @@ POST /clientes_strict/_doc/1
 }
 ```
  
-Tente buscar pelo `campo_novo` — nenhum resultado será retornado, pois o campo não foi indexado.
+Tente buscar pelo `campo_novo` — nenhum resultado será retornado, pois o campo não foi indexado:
+ 
+```json
+GET /clientes_false/_search
+{
+  "query": {
+    "match": {
+      "campo_novo": "valor"
+    }
+  }
+}
+```
+ 
+O campo continua guardado no `_source`: buscando o documento pelo `_id`, ele aparece completo.
+ 
+```json
+GET /clientes_false/_doc/1
+```
  
 **Testando `dynamic: strict`** — documentos com campos não mapeados são rejeitados:
  
@@ -570,7 +594,7 @@ O Elasticsearch retornará um erro de mapping informando que `campo_nao_mapeado`
  
 ## 6.5 - Laboratório 2: customizando analyzers com edge_ngram
  
-O `edge_ngram` é um tokenizer que gera tokens progressivos a partir do início de cada palavra. Por exemplo, o texto "GOL" com `min_gram: 3` e `max_gram: 5` gera os tokens `GOL`, `GOLL`, `GOLLI` (se o texto fosse mais longo). Isso é especialmente útil para implementar busca progressiva enquanto o usuário digita — semelhante ao autocomplete.
+O `edge_ngram` é um tokenizer que gera tokens progressivos a partir do início de cada palavra. Por exemplo, a palavra "LINHAS" com `min_gram: 3` e `max_gram: 5` gera os tokens `LIN`, `LINH` e `LINHA`. Isso é especialmente útil para implementar busca progressiva enquanto o usuário digita — semelhante ao autocomplete.
  
 ### Passo 1 — Criar o índice com analyzer customizado
  
@@ -590,7 +614,7 @@ PUT /fornecedor
           "type": "edge_ngram",
           "min_gram": 3,
           "max_gram": 15,
-          "token_chars": ["letter", "digit", "whitespace"]
+          "token_chars": ["letter", "digit"]
         }
       }
     }
@@ -632,7 +656,7 @@ POST /fornecedor/_analyze
 }
 ```
  
-Observe que serão gerados tokens progressivos: `GOL`, `GOLL`, `GOLLI`, `GOLLL`... até o `max_gram` configurado.
+Observe que serão gerados tokens progressivos: `GOL`, `GOLL`, `GOLLI`, `GOLLIN`... até `GOLLINHASAEREAS`, com 15 caracteres, o `max_gram` configurado. Como o teste usa só o tokenizer, sem o filtro `lowercase`, os tokens aparecem em maiúsculas.
  
 ### Passo 3 — Inserir documentos
  
@@ -677,7 +701,7 @@ GET /fornecedor/_search
 }
 ```
  
-Graças ao edge_ngram, mesmo digitando apenas `TAM` a busca encontrará `TAM Linhas Aereas`. Teste também com `GOL` e compare os resultados.
+Graças ao edge_ngram, mesmo digitando apenas `TAM` a busca encontrará `TAM Linhas Aereas`. Teste também com `GOL` e com `Linh`, um pedaço de palavra: o `Linh` encontra as duas companhias, porque o edge_ngram gerou os tokens a partir do início de cada palavra.
  
 ---
  
