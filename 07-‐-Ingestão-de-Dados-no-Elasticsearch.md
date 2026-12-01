@@ -84,7 +84,22 @@ GET /_cluster/health
 GET /_cat/nodes?v&h=name,version,node.role,master
 ```
 
-Confirme os três nós na versão `9.4.0`, sem primárias indisponíveis, e pelo menos um nó com o papel `ingest`, representado por `i`. Conclua a restauração dos papéis e da alocação do capítulo 4 antes de prosseguir.
+Confirme os três nós na versão `9.4.0`, sem primárias indisponíveis, e pelo menos um nó com o papel `ingest`, representado por `i`. Conclua a restauração dos papéis e da alocação do capítulo 4 antes de prosseguir. Confira também as configurações persistentes do cluster:
+
+```http
+GET /_cluster/settings
+```
+
+Se aparecer `cluster.routing.allocation.exclude._name`, a exclusão do laboratório 4.3 ficou ativa. Remova-a com o comando daquela seção:
+
+```http
+PUT /_cluster/settings
+{
+  "persistent": {
+    "cluster.routing.allocation.exclude._name": null
+  }
+}
+```
 
 > **Convenção de usuários nos laboratórios:** comandos de sistema (pacotes, serviços, `/etc`, Elastic Agent) rodam como `root`; os componentes instalados por `.tar.gz` em `/opt/elastic` (Elasticsearch, Kibana, Logstash) rodam como `elastic`. Sempre que for preciso trocar de usuário, o bloco começa com o comando de troca.
 >
@@ -435,13 +450,15 @@ ps aux | grep -i [k]ibana
 
 O `ps` não deve listar nenhum processo do Kibana. Os colchetes em `[k]ibana` evitam que o próprio `grep` apareça no resultado. Se ainda houver processo listado, aguarde alguns segundos e repita o `ps`.
 
-Inicie o Kibana em background com o usuário `elastic`, como no capítulo 2. O Kibana não deve ser executado como `root`:
+Inicie o Kibana em background com o usuário `elastic`, com o mesmo comando do capítulo 2. O Kibana não deve ser executado como `root`:
 
 ```bash
 su - elastic
 cd /opt/elastic/kibana
-./bin/kibana &
+nohup ./bin/kibana > /dev/null 2>&1 &
 ```
+
+O `nohup` mantém o Kibana em execução depois que o terminal for fechado.
 
 Ainda como `elastic`, confira o processo:
 
@@ -524,6 +541,30 @@ O service token autoriza Fleet Server a se conectar ao Elasticsearch. Ele é dif
 O assistente apresenta as instruções de instalação na aba **Linux Tar**. As capturas são de uma versão anterior: use os comandos abaixo para a versão `9.4.0` e os valores gerados no seu ambiente, em vez de copiar versões ou tokens da captura.
 
 <img src="https://raw.githubusercontent.com/tornis/elasticstacktotal/images/5.png" alt="Assistente com instruções de instalação do Elastic Agent" width="800"/>
+
+Como `root`, baixe e confira o pacote:
+
+```bash
+mkdir -p /tmp/aula07-agent
+cd /tmp/aula07-agent
+curl -fSLO https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-9.4.0-linux-x86_64.tar.gz
+curl -fSLO https://artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-9.4.0-linux-x86_64.tar.gz.sha512
+sha512sum -c elastic-agent-9.4.0-linux-x86_64.tar.gz.sha512
+```
+
+Após o checksum indicar `OK`, extraia o pacote e execute o comando de instalação gerado pelo Kibana. Ele tem o formato abaixo; substitua os valores entre `< >`:
+
+```bash
+tar -xzf elastic-agent-9.4.0-linux-x86_64.tar.gz
+cd elastic-agent-9.4.0-linux-x86_64
+
+./elastic-agent install --install-servers \
+  --fleet-server-es=https://<IP-da-VM>:9200 \
+  --fleet-server-service-token=<service-token> \
+  --fleet-server-policy=fleet-server-policy \
+  --fleet-server-es-ca-trusted-fingerprint=<fingerprint-da-CA> \
+  --fleet-server-port=8220
+```
 
 Confirme a instalação como serviço quando solicitado.
 
