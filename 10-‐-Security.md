@@ -81,7 +81,7 @@ Um analista de SOC em um ambiente real pode receber dezenas ou centenas de alert
 - Mapeamento para táticas e técnicas do MITRE ATT&CK
 - Recomendação de próximos passos para o analista
  
-> O Attack Discovery exige licença Enterprise e um conector para um LLM. Ele não faz parte dos laboratórios do curso.
+> O Attack Discovery usa inteligência artificial e exige licença Enterprise. Não faz parte dos laboratórios.
  
 **Caminho**: Menu → Security → Attack Discovery
  
@@ -156,13 +156,13 @@ Cada regra de detecção é mapeada para uma ou mais técnicas do MITRE ATT&CK. 
  
 Neste laboratório vamos criar uma regra de detecção personalizada e verificar o fluxo completo de um alerta — da geração à investigação.
  
-| Etapa | Onde acontece | Neste laboratório |
-|---|---|---|
-| Dado | data stream de logs | falhas de SSH no `logs-system.auth-aula07` |
-| Regra | Detection Rules | regra Threshold, executada a cada 5 minutos |
-| Alerta | Alerts | um alerta por `source.ip` com 5 falhas ou mais |
-| Investigação | Timeline | eventos do host antes e depois das falhas, no 10.5 |
-| Acompanhamento | Cases | o case criado a partir da Timeline, no 10.5 |
+O caminho, em cinco passos:
+ 
+1. O Elastic Agent coleta as tentativas de login por SSH da VM
+2. A regra procura muitas falhas de login vindas do mesmo endereço
+3. Quando encontra, gera um alerta
+4. O analista investiga o alerta na Timeline (10.5)
+5. E registra a investigação num Case (10.5)
  
 ### Habilitando regras prontas da Elastic
  
@@ -174,24 +174,17 @@ Neste laboratório vamos criar uma regra de detecção personalizada e verificar
  
 ### Conferindo os eventos de SSH
  
-Uma regra só dispara se os dados existirem. Antes de criá-la, confira no Console se há eventos do `sshd`:
+A regra só funciona se os logins por SSH estiverem chegando ao cluster. Confira no Console:
  
 ```http
-GET logs-system.auth-*/_count
-{
-  "query": {
-    "term": {
-      "process.name": "sshd"
-    }
-  }
-}
+GET logs-system.auth-*/_count?q=process.name:sshd
 ```
  
 O `count` deve ser maior que zero. Se vier zero, confira se o Elastic Agent está `HEALTHY` (capítulo 8.9, passo 1).
  
 ### Criando uma regra personalizada do tipo Threshold
  
-Vamos criar uma regra que detecta múltiplas falhas de autenticação SSH em curto período — um indicador clássico de brute force. Os eventos de SSH vêm do `/var/log/auth.log`, coletado pela integração System do Elastic Agent instalado no capítulo 7, e ficam no data stream `logs-system.auth-aula07`.
+Vamos criar uma regra que detecta múltiplas falhas de autenticação SSH em curto período — um indicador clássico de brute force. Os logins por SSH são coletados pelo Elastic Agent instalado no capítulo 7.
  
 1. Acesse **Menu → Security → Rules → Detection Rules → Create new rule**
 2. Selecione o tipo **Threshold**
@@ -217,18 +210,18 @@ event.category: "authentication" and event.outcome: "failure" and process.name: 
    - **Runs every**: `5 minutes`
    - **Additional look-back time**: `1 minute`
  
-7. Antes de salvar, use o **Rule preview** para ver quantos alertas a regra geraria com os dados atuais
+7. Antes de salvar, clique em **Rule preview** para testar a regra com os dados que já existem
 8. Clique em **Create & enable rule**
  
 ### Gerando as falhas de autenticação
  
-No terminal da VM, tente entrar por SSH seis vezes com um usuário que não existe. A opção `BatchMode=yes` faz cada tentativa falhar sem pedir senha:
+Agora, simule o ataque: no terminal da VM, tente entrar por SSH seis vezes com um usuário que não existe. O comando não pede senha, só falha:
  
 ```bash
 for i in $(seq 1 6); do ssh -o BatchMode=yes -o StrictHostKeyChecking=no invasor@localhost true; done
 ```
  
-Cada tentativa registra uma falha no `auth.log`, com `source.ip` igual a `127.0.0.1`. A regra roda a cada 5 minutos: o alerta pode levar até esse tempo para aparecer.
+São seis falhas vindas do mesmo endereço (`127.0.0.1`), acima do limite de 5. A regra roda a cada 5 minutos: o alerta pode levar esse tempo para aparecer.
  
 ### Verificando alertas gerados
  
@@ -286,12 +279,10 @@ Se você encontrar um login bem-sucedido logo após as falhas de autenticação,
 ## 10.6 - Laboratório 3: visualizando cobertura MITRE ATT&CK
  
 1. Acesse **Menu → Security → Rules → Coverage Overview**
-2. A matriz MITRE ATT&CK será exibida com uma célula por técnica, agrupadas por tática:
-   - **Tom da célula**: quanto mais escura, mais regras cobrem a técnica. Por padrão, a grade conta só as regras **habilitadas**
-   - **Células claras ou vazias**: técnicas com pouca ou nenhuma cobertura
-   - **Installed rule status**: inclua **Disabled rules** no filtro para ver onde habilitar regras já instaladas aumentaria a cobertura
-3. Use **Expand cells** para ver, em cada célula, a quantidade de regras habilitadas e desabilitadas
-4. Clique em uma célula para ver as regras daquela técnica e habilitar as desabilitadas com **Enable all disabled**
+2. Cada coluna é uma tática (o objetivo do atacante) e cada célula é uma técnica:
+   - **Célula escura**: várias regras ligadas protegem contra aquela técnica
+   - **Célula clara ou vazia**: pouca ou nenhuma proteção, uma lacuna
+3. Clique numa célula para ver as regras daquela técnica. Se houver regras desligadas, ligue-as com **Enable all disabled**
  
 Esse mapa é uma ferramenta valiosa para comunicar a postura de segurança para gestores e para identificar lacunas prioritárias de detecção.
  
