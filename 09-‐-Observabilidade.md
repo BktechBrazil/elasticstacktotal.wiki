@@ -16,18 +16,29 @@ A correlação entre os três pilares é o que diferencia observabilidade de sim
  
 ## 9.2 - Componentes de Observabilidade no Kibana
  
+Cada componente responde a uma pergunta diferente. Use a tabela como mapa antes de entrar no detalhe:
+ 
+| Componente | A pergunta que responde | Dado usado |
+|---|---|---|
+| **Logs (Discover)** | O que aconteceu, e quando? | Logs |
+| **Infrastructure** | Qual host ou container está sobrecarregado? | Métricas |
+| **APM** | Qual parte da aplicação está lenta ou com erro? | Traces, erros e métricas da aplicação |
+| **Synthetics** | O serviço está no ar, visto de fora? | Testes sintéticos |
+| **User Experience** | Como o usuário real percebe o site? | Dados do navegador (RUM) |
+| **Alertas e Cases** | Quem precisa saber, e como acompanhar? | Regras sobre todos os dados acima |
+ 
 ### 9.2.1 - Logs
  
-O módulo de Logs do Kibana oferece uma interface dedicada para explorar e analisar logs em tempo real. Diferentemente do Discover — que é uma ferramenta genérica — o módulo de Logs é otimizado para o fluxo de trabalho de análise de logs: navegação temporal, filtragem por campos comuns (host, serviço, nível de log) e correlação com outros dados de observabilidade.
+Na versão 9.0, a Elastic removeu as telas Logs Stream e Logs Explorer. A exploração de logs passou a ser feita no **Discover**, que reconhece dados de logs e ajusta a interface para eles: destaca o nível de log, mostra a mensagem em primeiro plano e oferece filtros pelos campos comuns (host, serviço, nível de log) e a correlação com outros dados de observabilidade.
  
 **Funcionalidades principais:**
-- Streaming de logs em tempo real com atualização automática
+- Atualização automática do resultado (**Refresh every**), para acompanhar logs em tempo real
 - Filtros rápidos por `host.name`, `service.name`, `log.level` e outros campos ECS (Elastic Common Schema)
 - Destacar palavras-chave específicas para facilitar a leitura
 - Navegar para o contexto de um log — ver os eventos antes e depois de um evento de interesse
 - Integração direta com APM: a partir de uma linha de log, é possível navegar para a transação correspondente
  
-**Caminho**: Menu → Observability → Logs → Stream
+**Caminho**: Menu → Observability → Discover
  
 ### 9.2.2 - Infrastructure
  
@@ -79,6 +90,8 @@ O Synthetics monitora a disponibilidade e o desempenho de serviços e aplicaçõ
 - **Lightweight monitors (ping)**: verificações simples de disponibilidade via HTTP, TCP ou ICMP. Configura-se uma URL e um intervalo, e o Kibana verifica periodicamente se o serviço está respondendo e com qual tempo de resposta.
 - **Browser monitors**: scripts que simulam a navegação de um usuário real em um site — preenchendo formulários, clicando em botões, navegando entre páginas. Usa o Playwright por baixo. Captura screenshots e vídeos quando uma etapa falha.
  
+> As localizações gerenciadas pela Elastic, de onde os monitores são executados, só existem no Elastic Cloud. Numa instalação própria, como a do curso, os monitores rodam numa **Private Location**: um Elastic Agent gerenciado pelo Fleet.
+ 
 **Caminho**: Menu → Observability → Synthetics
  
 ### 9.2.5 - User Experience (RUM)
@@ -104,7 +117,7 @@ O sistema de alertas de observabilidade do Kibana permite configurar regras que 
 - **APM anomaly**: alerta quando o machine learning detecta comportamento anômalo em transações APM
 - **Uptime/Synthetics**: alerta quando um monitor de disponibilidade detecta falha
  
-**Canais de notificação**: e-mail, Slack, Teams, PagerDuty, webhook HTTP, criação de caso no Elastic Security.
+**Canais de notificação**: e-mail, Slack, Teams, PagerDuty, webhook HTTP, criação de caso no Elastic Security. Como visto no 8.10, na licença Basic só estão disponíveis os conectores Index e Server log; os demais exigem Platinum ou Enterprise, ou o trial ativado no 8.6.
  
 **Caminho**: Menu → Observability → Alerts → Manage Rules
  
@@ -158,27 +171,26 @@ output.elasticsearch:
   username: "elastic"
   password: "SUA_SENHA_AQUI"
   ssl.verification_mode: "none"
- 
-setup.kibana:
-  host: "https://localhost:5601"
-  ssl.verification_mode: "none"
 ```
  
-> Em produção, substitua a senha por uma referência ao keystore — o mesmo padrão usado nos Beats. No lab, usamos a senha diretamente para simplificar.
+> Em produção, substitua a senha por uma referência ao keystore — o mesmo padrão usado nos Beats — e troque o `ssl.verification_mode: "none"` pela CA do cluster. No lab, usamos a senha diretamente para simplificar.
+ 
+> O APM Server não precisa de conexão com o Kibana: desde a versão 8.7, ele lê as configurações dos agentes direto do Elasticsearch, e os templates dos data streams de APM já vêm instalados no Elasticsearch.
  
 ### Iniciando o APM Server
  
 ```bash
 cd /opt/elastic/apm-server
-./apm-server -e &
+nohup ./apm-server -e > apm-server.log 2>&1 &
 ```
  
-O flag `-e` habilita logs no terminal. Aguarde até ver a mensagem indicando que o APM Server está conectado ao Elasticsearch e ouvindo na porta 8200:
+O flag `-e` envia o log para a saída padrão, que o `nohup` grava em `apm-server.log`. Com o `nohup`, o processo continua rodando depois que o terminal é fechado. Confira o final do log:
  
+```bash
+tail apm-server.log
 ```
-[INFO] Starting apm-server...
-[INFO] Listening on: 0.0.0.0:8200
-```
+ 
+O log é em JSON. Procure a mensagem de que o servidor está ouvindo em `0.0.0.0:8200` e verifique se não há erros de conexão com o Elasticsearch.
  
 ### Verificando que o APM Server está funcionando
  
@@ -186,7 +198,7 @@ O flag `-e` habilita logs no terminal. Aguarde até ver a mensagem indicando que
 curl http://localhost:8200/
 ```
  
-A resposta deve ser um JSON com informações do servidor, incluindo a versão e o status `ok`.
+A resposta deve ser um JSON com a versão do servidor e o campo `"publish_ready": true`, que indica que o APM Server está pronto para receber dados.
  
 ---
  
@@ -205,14 +217,23 @@ cd /opt/elastic/find_search/
  
 ### Criando o ambiente virtual Python
  
+A instalação dos pacotes exige o `root`. Volte ao `root` com `exit`, instale os pacotes e retorne ao `elastic`:
+ 
 ```bash
-sudo apt install python3-venv python3-pip -y
+exit
+apt install python3-venv python3-pip -y
+su - elastic
+```
+ 
+Como `elastic`, crie e ative o ambiente virtual:
+ 
+```bash
 cd /opt/elastic/
 python3 -m venv venv
 source venv/bin/activate
 ```
  
-> Usamos `python3-venv` — compatível com Python 3.10+ (padrão no Ubuntu 22.04 e 24.04). A versão `python3.8-venv` da wiki anterior é específica para o Python 3.8, que não é mais a versão padrão nessas distribuições.
+> Usamos `python3-venv`, compatível com o Python 3.10 do Ubuntu 22.04 e o 3.12 do Ubuntu 24.04.
  
 ### Instalando as dependências da aplicação
  
@@ -227,15 +248,19 @@ pip install -r requirements.txt
 pip install elastic-apm
 ```
  
+> O `elastic-apm` já faz parte do `requirements.txt` da aplicação. O comando apenas confirma que o pacote está instalado.
+ 
 ### Configurando o agente no settings.py
  
 ```bash
 vi /opt/elastic/find_search/core/settings.py
 ```
  
-Faça as seguintes alterações no arquivo:
+O `settings.py` da aplicação já traz uma configuração do agente, apontada para um APM Server no Elastic Cloud. Vamos ajustá-la para o APM Server do laboratório.
  
-**1. Adicionar o agente em `INSTALLED_APPS`:**
+**1. Conferir o agente em `INSTALLED_APPS`:**
+ 
+O item `'elasticapm.contrib.django'` já está na lista. Confira e **não o adicione de novo**: com o item duplicado, o Django não inicia e mostra o erro `Application labels aren't unique, duplicates: elasticapm`.
  
 ```python
 INSTALLED_APPS = [
@@ -244,7 +269,9 @@ INSTALLED_APPS = [
 ]
 ```
  
-**2. Adicionar o bloco de configuração do APM:**
+**2. Substituir o bloco `ELASTIC_APM`:**
+ 
+No final do arquivo, apague o bloco `ELASTIC_APM` existente, que tem `API_KEY`, `SECRET_TOKEN` e o endereço do Elastic Cloud, e coloque no lugar:
  
 ```python
 ELASTIC_APM = {
@@ -255,9 +282,9 @@ ELASTIC_APM = {
 }
 ```
  
-**3. Adicionar o middleware de tracing:**
+**3. Mover o middleware de tracing:**
  
-Localize a variável `MIDDLEWARE` no `settings.py` e adicione o middleware do APM como **primeiro item** da lista:
+Na variável `MIDDLEWARE`, o middleware do APM está no final da lista. Mova-o para o **primeiro item**:
  
 ```python
 MIDDLEWARE = [
@@ -275,7 +302,34 @@ cd /opt/elastic/find_search/
 python3 manage.py runserver 0.0.0.0:8000
 ```
  
-Acesse a aplicação no navegador em `http://<IP_DA_MAQUINA>:8000` e navegue por algumas páginas para gerar transações.
+Acesse a aplicação no navegador em `http://<IP_DA_MAQUINA>:8000` (a porta 8000 precisa estar liberada no firewall, como a 5601) e faça algumas buscas de produtos, como `Beer` ou `Bread`, para gerar transações. A aplicação fica em primeiro plano: deixe este terminal aberto e use outro para os próximos comandos.
+ 
+### Gerando tráfego pelo terminal
+ 
+Além das buscas pelo navegador, gere requisições em sequência. Num segundo terminal, como `elastic`:
+ 
+```bash
+for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8000/; done
+curl -s -o /dev/null http://localhost:8000/pagina-inexistente
+```
+ 
+O laço gera 30 transações da página inicial. A última requisição devolve 404 e aparece no APM com o resultado `HTTP 4xx`.
+ 
+### Onde os dados do APM ficam no cluster
+ 
+O APM Server grava em data streams, como os vistos no capítulo 5. No Console do Kibana:
+ 
+```http
+GET _data_stream/traces-apm*,metrics-apm*,logs-apm*?filter_path=data_streams.name
+```
+ 
+| Data stream | Conteúdo |
+|---|---|
+| `traces-apm-default` | transações e spans, como cada requisição e cada query SQL |
+| `metrics-apm.*` | métricas da aplicação e do agente |
+| `logs-apm.error-default` | erros e exceções capturados |
+ 
+O sufixo `default` é o namespace, o mesmo conceito do `aula07` usado com o Elastic Agent.
  
 ### Verificando os dados no Kibana
  
@@ -286,6 +340,7 @@ Acesse a aplicação no navegador em `http://<IP_DA_MAQUINA>:8000` e navegue por
    - **Dependencies**: dependências externas detectadas automaticamente (banco de dados, chamadas HTTP)
    - **Errors**: exceções capturadas durante a execução
 4. Clique em uma transação específica para ver o **trace waterfall** — o detalhamento do tempo gasto em cada operação dentro da requisição
+5. Abra a transação da busca (requisição `POST` para `/search/`) e localize no waterfall o span da query SQL na tabela `product`. Compare o tempo da query com o tempo total da requisição: essa é a pergunta que o APM responde, onde o tempo foi gasto
  
 ### O que o agente captura automaticamente no Django
  
