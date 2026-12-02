@@ -11,7 +11,7 @@ O Kibana 9.x organiza as funcionalidades em grandes grupos acessíveis pelo menu
 | Grupo | O que contém |
 |-------|-------------|
 | **Analytics** | Discover, Dashboards, Canvas, Maps, Machine Learning, Visualize Library |
-| **Observability** | Logs, Métricas, APM, Uptime, Alertas |
+| **Observability** | Logs, Métricas, APM, Synthetics, Alertas |
 | **Security** | SIEM, Detecção de ameaças, Cases, Timelines |
 | **Search** | Busca semântica, Playground, Conectores |
 | **Management** | Stack Management, Fleet, Dev Tools, Monitoring |
@@ -59,7 +59,7 @@ O Discover é o ponto de partida para exploração de dados no Kibana. Ele permi
 **Barra de busca com KQL ou Lucene**: o Kibana Query Language (KQL) é a forma mais simples de filtrar dados no Discover. Ele oferece autocomplete e é mais intuitivo do que a Query DSL. Exemplo:
  
 ```
-status: 200 and url: "/api/*"
+status: 200 and url: /api/*
 ```
  
 **Histograma temporal**: exibe a distribuição dos documentos ao longo do tempo. Permite identificar picos, quedas e padrões de volume rapidamente, além de selecionar intervalos clicando e arrastando diretamente no gráfico.
@@ -72,7 +72,7 @@ status: 200 and url: "/api/*"
  
 ### Lab — explorando dados com o Discover
  
-> **Pré-requisito**: os sample data do Kibana precisam estar instalados antes deste lab. Veja as instruções na seção 8.1.1 abaixo.
+> **Pré-requisito**: os sample data do Kibana precisam estar instalados antes deste lab. Veja as instruções na seção 8.1.1 acima.
  
 1. Acesse **Menu → Discover**
 2. Selecione a Data View **Kibana Sample Data Logs** (`kibana_sample_data_logs`)
@@ -89,7 +89,7 @@ status: 200 and url: "/api/*"
    ```
 8. Adicione as colunas `clientip`, `response` e `url` à tabela clicando no ícone ao lado de cada campo no painel esquerdo
 9. Expanda um documento clicando na seta à esquerda para ver todos os campos disponíveis
-10. Salve a busca com o nome `erros-404-china` clicando em **Save**
+10. Salve a busca com o nome `erros-404-kibana` clicando em **Save**
  
 ---
  
@@ -119,7 +119,7 @@ O seletor de tempo e os filtros aplicados no dashboard afetam todos os painéis 
  
 Dashboards podem ser:
 - **Compartilhados via URL**: gera um link direto para o dashboard com os filtros e período de tempo atuais
-- **Exportados como PDF ou PNG**: via **Share → Export** (requer funcionalidade de Reporting habilitada)
+- **Exportados como PDF ou PNG**: via **Share → Export**. Os relatórios PDF e PNG exigem licença Platinum ou Enterprise (ou o trial ativado na seção 8.6); a exportação CSV de buscas salvas está disponível na licença Basic
 - **Incorporados em páginas externas**: via iframe com o link de embed gerado pelo Kibana
  
 ### Lab — criando um dashboard com dados de voos
@@ -158,7 +158,7 @@ O Canvas é uma ferramenta de criação de apresentações visuais dentro do Kib
  
 ### Como funciona
  
-Cada elemento no Canvas é um **workpad** — uma área de trabalho com dimensões configuráveis. Dentro do workpad, você adiciona **elementos**:
+Cada apresentação no Canvas é um **workpad** — uma área de trabalho com dimensões configuráveis. Dentro do workpad, você adiciona **elementos**:
  
 - **Métricas e números**: exibem valores calculados de agregações
 - **Gráficos**: semelhantes ao Lens, mas com controle total de posicionamento
@@ -306,7 +306,29 @@ Permite aplicar algoritmos de machine learning supervisionados e não supervisio
 - **Regressão**: prever um valor numérico (ex: preço estimado de um imóvel)
 - **Detecção de outliers**: identificar documentos que fogem significativamente dos demais
  
-> O Machine Learning requer nós com o role `ml` no cluster e está disponível na subscrição Enterprise.
+> O Machine Learning requer nodes com o role `ml` e licença Platinum ou Enterprise. A licença Basic, usada nas VMs do curso, não inclui o recurso: por isso o lab começa ativando a licença de avaliação.
+ 
+### Ativando a licença de avaliação (trial)
+ 
+A avaliação dura 30 dias e libera os recursos Platinum e Enterprise, incluindo o Machine Learning. Ela só pode ser ativada uma vez por cluster. Ao final do período, os recursos pagos deixam de funcionar; os dados não são afetados.
+ 
+Pela interface: busca global do Kibana → **License Management** → **Start a 30-day trial**. Ou no Console:
+ 
+```http
+POST /_license/start_trial?acknowledge=true
+```
+ 
+Confira:
+ 
+```http
+GET /_license
+```
+ 
+O campo `type` deve mostrar `trial`. Confira também o role `ml` (letra `l` na coluna `node.role`), presente nos roles padrão dos nodes:
+ 
+```http
+GET /_cat/nodes?v&h=name,node.role,master
+```
  
 ---
  
@@ -324,7 +346,7 @@ Neste lab vamos criar um job de detecção de anomalias que monitora o volume de
  
 1. Selecione a Data View **Kibana Sample Data Logs**
 2. O Kibana vai analisar os dados e mostrar um preview da distribuição temporal
-3. Ajuste o seletor de tempo para cobrir o período completo dos sample data — use **Last 30 days** ou defina manualmente
+3. Ajuste o seletor de tempo para cobrir o período completo dos sample data — clique em **Use full data** ou defina manualmente
 4. Clique em **Next**
  
 **Passo 3 — Escolher o tipo de job:**
@@ -361,7 +383,7 @@ O job vai processar os dados históricos. Acompanhe o progresso na barra que apa
 2. O **Single Metric Viewer** vai abrir mostrando:
    - A linha azul: o volume real de requisições por hora
    - A área sombreada: o intervalo esperado pelo modelo (banda de confiança)
-   - Os pontos coloridos: anomalias detectadas (azul = baixa severidade, amarelo = média, vermelho = alta)
+   - Os pontos coloridos: anomalias detectadas, por faixa de score (azul abaixo de 25, amarelo de 25 a 50, laranja de 50 a 75 e vermelho acima de 75)
 3. Clique em um ponto de anomalia para ver os detalhes: valor observado, valor esperado, score e hora exata
  
 **Passo 8 — Explorar o Anomaly Explorer:**
@@ -375,7 +397,7 @@ O job vai processar os dados históricos. Acompanhe o progresso na barra que apa
  
 No Single Metric Viewer, a área sombreada representa o que o modelo aprendeu como "normal". Quando o volume sai dessa banda — para cima ou para baixo — o job registra uma anomalia. Isso é o que diferencia a detecção de anomalias de um simples threshold fixo: o modelo se adapta aos padrões sazonais dos dados (mais tráfego de manhã, menos à noite, variações de dia da semana).
  
-> **Nota**: os sample data incluem jobs de ML pré-configurados que são instalados junto com os dados. Em **Anomaly Detection → Jobs**, você pode ver esses jobs e comparar com o que criamos manualmente. A configuração dos jobs pré-construídos é uma boa referência para entender as melhores práticas.
+> **Nota**: os jobs de ML pré-configurados para os sample data não são instalados junto com os dados. Ao criar um job e selecionar a Data View **Kibana Sample Data Logs**, o assistente oferece os jobs prontos para esse conjunto. Depois de criados, eles aparecem em **Anomaly Detection → Jobs** e podem ser comparados com o job manual. A configuração deles é uma boa referência de boas práticas.
  
 ---
  
@@ -453,7 +475,7 @@ Interface para criar, testar e gerenciar Ingest Pipelines — abordada na Seçã
  
 ### Logstash Pipelines
  
-Interface para criar e gerenciar pipelines do Logstash via Centralized Pipeline Management — abordada na Seção 7.
+Interface para criar e gerenciar pipelines do Logstash via Centralized Pipeline Management. Exige licença Platinum ou Enterprise. No capítulo 7, o pipeline do Logstash foi configurado em arquivo (`pipelines.yml`).
  
 **Caminho**: Menu → Stack Management → Logstash Pipelines
  
@@ -463,7 +485,7 @@ Spaces são ambientes isolados dentro do Kibana. Cada space tem seus próprios d
  
 - Cada usuário pode ter acesso a um ou mais spaces
 - É possível copiar objetos entre spaces
-- O logo e as cores do Kibana podem ser customizados por space
+- Cada space tem nome, cor e avatar próprios, e pode ocultar funcionalidades do menu. A personalização do logo do Kibana (custom branding) exige licença Enterprise
  
 **Caminho**: Menu → Stack Management → Spaces
  
@@ -729,7 +751,7 @@ Inicie o Kibana com o usuário `elastic` e volte ao `root`:
 ```bash
 su - elastic
 cd /opt/elastic/kibana
-./bin/kibana &
+nohup ./bin/kibana > /dev/null 2>&1 &
 ```
  
 ```bash
@@ -795,7 +817,7 @@ Adicione ao final:
 monitoring.kibana.collection.enabled: false
 ```
  
-Reinicie o Kibana com os comandos da seção **Solução de problemas** acima (`pkill`, `su - elastic`, `./bin/kibana &` e `exit`).
+Reinicie o Kibana com os comandos da seção **Solução de problemas** acima (`pkill`, `su - elastic`, `nohup ./bin/kibana > /dev/null 2>&1 &` e `exit`).
  
 A mesma página da documentação orienta definir `xpack.monitoring.collection.enabled` como `true` no cluster. No Console:
  
@@ -890,6 +912,8 @@ Quando uma rule dispara, ela pode executar actions:
 - Enviar mensagem no Slack ou Teams
 - Criar um webhook HTTP
 - Abrir um case no Elastic Security
-- Executar um índice no Elasticsearch
+- Gravar um documento em um índice do Elasticsearch
+
+Na licença Basic, estão disponíveis os conectores **Index** e **Server log**. E-mail, webhook, Slack, Teams e os demais conectores externos exigem licença Platinum ou Enterprise (ou o trial ativado na seção 8.6).
  
-> O Watcher — sistema de alertas baseado em API JSON — também continua disponível no 9.x e é abordado na Seção 9 (Administração e Segurança).
+> O Watcher — sistema de alertas baseado em API JSON — também continua disponível no 9.x e exige licença Platinum ou Enterprise. Ele não faz parte dos laboratórios deste curso.
