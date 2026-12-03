@@ -46,7 +46,7 @@ O módulo de Infrastructure oferece uma visão unificada da saúde da infraestru
  
 **Funcionalidades principais:**
 - **Inventory view**: lista todos os hosts e containers monitorados com seus indicadores de saúde (CPU, memória, tráfego de rede). Permite ordenar pelo recurso mais consumido e identificar gargalos rapidamente.
-- **Metrics Explorer**: cria gráficos ad-hoc de qualquer métrica disponível — sem precisar criar uma visualização no Kibana. Útil para investigações pontuais.
+- **Hosts**: lista os hosts monitorados com CPU, memória, disco e rede, e abre os detalhes de cada um. O antigo **Metrics Explorer** está obsoleto (*deprecated*) na 9.x: para gráficos rápidos de qualquer métrica, use o Discover ou o Lens.
 - **Host details**: ao clicar em um host específico, exibe um painel completo com todas as métricas daquele host, incluindo séries temporais das últimas horas.
 - **Alertas de infraestrutura**: configura alertas quando uma métrica ultrapassa um threshold — como CPU acima de 90% por mais de 5 minutos.
  
@@ -79,11 +79,11 @@ O agente APM é uma biblioteca instalada dentro da aplicação. Ele coleta os da
  
 **Linguagens suportadas**: Python, Java, Node.js, Go, Ruby, .NET, PHP, iOS, Android, JavaScript (RUM), e mais.
  
-**Caminho**: Menu → Observability → APM
+**Caminho**: Menu → Observability → Applications → Service inventory (os serviços do APM)
  
-### 9.2.4 - Synthetics (Uptime)
+### 9.2.4 - Synthetics
  
-O Synthetics monitora a disponibilidade e o desempenho de serviços e aplicações web de forma proativa — ou seja, sem esperar que um usuário real experiencie o problema.
+O Synthetics monitora a disponibilidade e o desempenho de serviços e aplicações web de forma proativa — ou seja, sem esperar que um usuário real experiencie o problema. Ele substitui o antigo app **Uptime**, que está obsoleto desde a 8.15.
  
 **Dois tipos de monitoramento:**
  
@@ -112,10 +112,11 @@ O Real User Monitoring (RUM) captura dados de performance diretamente do navegad
 O sistema de alertas de observabilidade do Kibana permite configurar regras que monitoram métricas, logs e dados de APM, disparando notificações quando condições específicas são atendidas.
  
 **Tipos de regras disponíveis em Observability:**
+- **Custom threshold**: o tipo recomendado na 9.x. Alerta quando uma métrica ou uma contagem de documentos de qualquer data view ultrapassa um limite
 - **Metric threshold**: alerta quando uma métrica (CPU, memória, tráfego) ultrapassa um limite por um período de tempo
 - **Log threshold**: alerta quando o volume de logs que correspondem a um padrão ultrapassa ou fica abaixo de um limite
 - **APM anomaly**: alerta quando o machine learning detecta comportamento anômalo em transações APM
-- **Uptime/Synthetics**: alerta quando um monitor de disponibilidade detecta falha
+- **Synthetics monitor status**: alerta quando um monitor de disponibilidade detecta falha
  
 **Canais de notificação**: e-mail, Slack, Teams, PagerDuty, webhook HTTP, criação de caso no Elastic Security. Na licença gratuita (Basic), e-mail, Slack e os demais canais não estão disponíveis; com o trial ativado no 8.6, todos funcionam.
  
@@ -317,7 +318,7 @@ A primeira linha abre a página inicial 30 vezes. A segunda pede uma página que
  
 ### Verificando os dados no Kibana
  
-1. Acesse **Menu → Observability → APM**
+1. Acesse **Menu → Observability → Applications → Service inventory**
 2. O serviço `find-search-app` deve aparecer na lista de serviços
 3. Clique no serviço para ver:
    - **Transactions**: lista das rotas da aplicação com tempo médio de resposta e taxa de erros

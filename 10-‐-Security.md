@@ -28,7 +28,7 @@ O SIEM do Elastic Security é a camada de coleta, correlação e visualização 
 - **Timelines**: ferramenta de investigação que permite ao analista construir uma linha do tempo de eventos relacionados a um incidente — arrastando alertas, queries e anotações para uma narrativa coerente.
 - **Dashboards de segurança**: painéis prontos para monitoramento de autenticações, eventos de rede, atividade de usuários, entre outros.
  
-**Caminho**: Menu → Security → Overview
+**Caminho**: Menu → Security → Dashboards → Overview
  
 ### 10.2.2 - Endpoint Security
  
@@ -45,7 +45,7 @@ O Elastic Agent com a integração de **Elastic Defend** transforma o agente de 
   - Capturar arquivos suspeitos para análise
   - **Memory dump** (novo no 9.4): capturar memória de processos para análise forense — disponível em Linux, Windows e macOS
  
-**Caminho**: Menu → Security → Endpoints
+**Caminho**: Menu → Security → Assets → Endpoints
  
 ### 10.2.3 - Regras de Detecção
  
@@ -55,16 +55,17 @@ As regras de detecção são o coração do SIEM. Cada regra define uma condiç�
  
 | Tipo | Como funciona | Exemplo de uso |
 |------|--------------|----------------|
-| **Query** | Busca documentos que correspondem a uma query EQL, KQL ou ES\|QL | Detectar login fora do horário comercial |
+| **Custom query** | Busca documentos que correspondem a uma query KQL ou Lucene | Detectar login fora do horário comercial |
+| **ES\|QL** | Usa uma consulta ES\|QL, que pode agregar e transformar os dados antes de decidir | Detectar um usuário com logins em muitos hosts diferentes na mesma hora |
 | **Machine Learning** | Usa jobs de ML para detectar anomalias estatísticas | Detectar volume anômalo de transferência de dados |
 | **Threshold** | Dispara quando o número de eventos ultrapassa um limite em uma janela de tempo | Detectar brute force: mais de 10 falhas de autenticação em 1 minuto |
 | **Event Correlation (EQL)** | Detecta sequências de eventos usando EQL (Event Query Language) | Detectar execução de PowerShell seguida de conexão de rede em menos de 60 segundos |
 | **New Terms** | Dispara quando um valor nunca visto antes aparece em um campo | Detectar novo executável nunca visto em um host |
 | **Indicator Match** | Correlaciona eventos com IOCs (Indicadores de Comprometimento) de threat intelligence | Detectar conexão para IP presente em feed de C2 |
  
-**Regras prontas**: o Elastic Security vem com mais de 800 regras de detecção prontas, mantidas pela equipe da Elastic e mapeadas para o framework MITRE ATT&CK. Elas são atualizadas a cada release e podem ser instaladas via **Elastic Security → Detection Rules → Add Elastic rules**.
+**Regras prontas**: o Elastic Security vem com mais de 800 regras de detecção prontas, mantidas pela equipe da Elastic e mapeadas para o framework MITRE ATT&CK. Elas são atualizadas a cada release e podem ser instaladas em **Security → Rules → Detection rules (SIEM) → Add Elastic rules**. Instalar não liga a regra: é preciso usar **Install and enable** ou ligar depois o switch **Enabled**.
  
-**Caminho**: Menu → Security → Rules → Detection Rules
+**Caminho**: Menu → Security → Rules → Detection rules (SIEM)
  
 ### 10.2.4 - Attack Discovery
  
@@ -148,7 +149,7 @@ O MITRE ATT&CK é um framework público que cataloga táticas e técnicas usadas
  
 Cada regra de detecção é mapeada para uma ou mais técnicas do MITRE ATT&CK. No Kibana, é possível visualizar a cobertura do seu ambiente através de uma matriz que mostra quais técnicas estão sendo detectadas — e identificar lacunas onde não há cobertura.
  
-**Caminho**: Menu → Security → Rules → Coverage Overview
+**Caminho**: Menu → Security → Rules → MITRE ATT&CK coverage
  
 ---
  
@@ -166,11 +167,11 @@ O caminho, em cinco passos:
  
 ### Habilitando regras prontas da Elastic
  
-1. Acesse **Menu → Security → Rules → Detection Rules**
+1. Acesse **Menu → Security → Rules → Detection rules (SIEM)** (até a 9.3.0, a página se chamava **Rules**)
 2. Clique em **Add Elastic rules**
-3. Filtre por categoria **Linux** ou **Credential Access**
-4. Habilite algumas regras clicando no toggle ao lado de cada uma
-5. Clique em **Install and enable X rules**
+3. Filtre pelas tags **Linux** ou **Credential Access**
+4. Marque a caixa de seleção de algumas regras
+5. Abra o menu do botão de instalação e escolha **Install and enable**. Só **Install** instala a regra desligada
  
 ### Conferindo os eventos de SSH
  
@@ -186,7 +187,7 @@ O `count` deve ser maior que zero. Se vier zero, confira se o Elastic Agent est�
  
 Vamos criar uma regra que detecta múltiplas falhas de autenticação SSH em curto período — um indicador clássico de brute force. Os logins por SSH são coletados pelo Elastic Agent instalado no capítulo 7.
  
-1. Acesse **Menu → Security → Rules → Detection Rules → Create new rule**
+1. Acesse **Menu → Security → Rules → Detection rules (SIEM) → Create new rule**
 2. Selecione o tipo **Threshold**
 3. Configure a query:
  
@@ -195,9 +196,10 @@ event.category: "authentication" and event.outcome: "failure" and process.name: 
 ```
  
 4. Configure o threshold:
-   - **Field**: `source.ip`
+   - **Group by**: `source.ip`
    - **Threshold**: `5`
-   - **Time window**: `5 minutes`
+
+   A regra Threshold não tem um campo de janela de tempo: ela conta os eventos de cada execução, ou seja, os últimos 5 minutos definidos no agendamento (passo 6), mais 1 minuto de look-back.
  
 5. Em **About rule**, configure:
    - **Name**: `SSH Brute Force - Múltiplas Falhas de Autenticação`
@@ -245,8 +247,8 @@ A Timeline é a ferramenta de investigação do Elastic Security. Ela permite co
 ### Criando uma Timeline a partir de um alerta
  
 1. Acesse **Menu → Security → Alerts**
-2. Clique no ícone de investigação ao lado de um alerta (ícone de relógio)
-3. Selecione **Investigate in Timeline**
+2. Na linha do alerta, clique no botão **Investigate in timeline**
+3. Se preferir, abra o alerta e use **Take action → Investigate in timeline**
  
 A Timeline será criada automaticamente com o alerta e os eventos relacionados.
  
@@ -270,7 +272,7 @@ Se você encontrar um login bem-sucedido logo após as falhas de autenticação,
 ### Salvando e convertendo em Case
  
 1. Clique em **Save** para salvar a Timeline com um nome descritivo
-2. Clique em **Attach to new case** para criar um Case vinculado à investigação
+2. Clique em **Attach to case** (canto superior direito) e escolha **Attach to new case**
 3. Preencha o título, descrição e severidade do Case
 4. Clique em **Create case**
  
@@ -278,7 +280,7 @@ Se você encontrar um login bem-sucedido logo após as falhas de autenticação,
  
 ## 10.6 - Laboratório 3: visualizando cobertura MITRE ATT&CK
  
-1. Acesse **Menu → Security → Rules → Coverage Overview**
+1. Acesse **Menu → Security → Rules → MITRE ATT&CK coverage**
 2. Cada coluna é uma tática (o objetivo do atacante) e cada célula é uma técnica:
    - **Célula escura**: várias regras ligadas protegem contra aquela técnica
    - **Célula clara ou vazia**: pouca ou nenhuma proteção, uma lacuna
