@@ -14,7 +14,9 @@ O Kibana 9.x organiza as funcionalidades em grandes grupos acessíveis pelo menu
 | **Observability** | Logs, Métricas, APM, Synthetics, Alertas |
 | **Security** | SIEM, Detecção de ameaças, Cases, Timelines |
 | **Search** | Busca semântica, Playground, Conectores |
-| **Management** | Stack Management, Fleet, Dev Tools, Monitoring |
+| **Management** | Stack Management, Data Management, Fleet, Dev Tools, Monitoring |
+
+Desde a 9.2, o menu **Data Management** fica ao lado do Stack Management e reúne Fleet, Integrations, Index Management e Ingest Pipelines. Os caminhos por **Stack Management** usados neste módulo continuam funcionando, e a busca global do Kibana encontra qualquer uma dessas telas pelo nome.
  
 ---
  
@@ -36,7 +38,7 @@ O Kibana vem com três conjuntos de dados de exemplo prontos para uso, que inclu
 2. No campo de busca de integrações, pesquise por **Sample Data**
 3. Clique em **Sample Data** para abrir a página
 4. Nas versões 9.0 a 9.3, expanda a seção **Other sample data sets** para ver os conjuntos disponíveis
-5. Clique em **Add data** em cada conjunto que quiser instalar
+5. Clique em **Install data** em cada conjunto que quiser instalar
  
 Após a instalação, cada conjunto cria automaticamente:
 - O índice com os dados
@@ -68,14 +70,16 @@ status: 200 and url: /api/*
  
 **Seletor de tempo**: controla o intervalo de tempo dos dados exibidos — desde os últimos 15 minutos até períodos customizados.
  
-**Salvar e compartilhar**: buscas podem ser salvas com um nome e reutilizadas em dashboards ou compartilhadas com outros usuários.
+**Salvar e compartilhar**: buscas podem ser salvas com um nome e reutilizadas em dashboards ou compartilhadas com outros usuários. No Kibana 9.x, a busca salva se chama **Discover session**.
+
+**Dois modos de consulta**: o Discover trabalha no modo clássico, com data view e KQL, ou no modo ES|QL, em que a consulta é escrita como um comando. Este módulo usa o modo clássico. Na 9.4, o Discover lembra o último modo usado ao ser reaberto.
  
 ### Lab — explorando dados com o Discover
  
 > **Pré-requisito**: os sample data do Kibana precisam estar instalados antes deste lab. Veja as instruções na seção 8.1.1 acima.
  
 1. Acesse **Menu → Discover**
-2. Selecione a Data View **Kibana Sample Data Logs** (`kibana_sample_data_logs`)
+2. Selecione a Data View **Kibana Sample Data Logs** (`kibana_sample_data_logs`). Se o Discover abrir com uma consulta ES|QL, clique em **Switch to classic** no menu do topo para voltar ao modo clássico
 3. Ajuste o seletor de tempo para **Last 7 days**
 4. Observe o histograma — identifique picos e quedas no volume de logs ao longo do período
 5. Na barra de busca, filtre usando KQL:
@@ -87,9 +91,9 @@ status: 200 and url: /api/*
    ```
    response : 404 AND request : *kibana*
    ```
-8. Adicione as colunas `clientip`, `response` e `url` à tabela clicando no ícone ao lado de cada campo no painel esquerdo
-9. Expanda um documento clicando na seta à esquerda para ver todos os campos disponíveis
-10. Salve a busca com o nome `erros-404-kibana` clicando em **Save**
+8. Adicione as colunas `clientip`, `response` e `url` à tabela: passe o mouse sobre cada campo no painel esquerdo e clique no botão **+** (Add field as column)
+9. Clique no ícone de expandir no início de uma linha (**View details**): um painel lateral abre com todos os campos do documento
+10. Clique em **Save** e salve a Discover session com o nome `erros-404-kibana`
  
 ---
  
@@ -100,6 +104,8 @@ Os Dashboards permitem reunir múltiplas visualizações em uma única tela, cri
 ### Criando um dashboard
  
 Acesse **Menu → Dashboards → Create dashboard**.
+
+Desde a 9.2, os painéis são adicionados pelo menu **Add** no topo do dashboard: **Create visualization** abre o Lens, **New panel** lista os outros tipos (Markdown, mapas, controles) e **From library** traz visualizações já salvas.
  
 Um dashboard é composto por **painéis** — cada painel contém uma visualização, uma tabela, um controle ou qualquer outro elemento. Os painéis podem ser redimensionados e reorganizados livremente.
  
@@ -108,7 +114,7 @@ Um dashboard é composto por **painéis** — cada painel contém uma visualiza�
 - **Lens**: editor visual de gráficos — a forma recomendada de criar visualizações no Kibana 9.x. Suporta barras, linhas, área, pizza, treemap, métrica, gauge, e outros tipos.
 - **Mapa**: visualização geoespacial integrada ao Maps.
 - **Markdown**: painel de texto livre com formatação — útil para adicionar títulos, instruções ou links no dashboard.
-- **Saved search**: exibe o resultado de uma busca salva do Discover.
+- **Discover session**: exibe o resultado de uma busca salva do Discover (nas versões antigas, *saved search*).
 - **Controles**: filtros interativos (dropdowns, sliders de intervalo) que afetam todos os painéis do dashboard ao mesmo tempo.
  
 ### Filtros e controles de tempo
@@ -119,7 +125,7 @@ O seletor de tempo e os filtros aplicados no dashboard afetam todos os painéis 
  
 Dashboards podem ser:
 - **Compartilhados via URL**: gera um link direto para o dashboard com os filtros e período de tempo atuais
-- **Exportados como PDF ou PNG**: via **Share → Export**. Os relatórios PDF e PNG exigem licença Platinum ou Enterprise (ou o trial ativado na seção 8.6); a exportação CSV de buscas salvas está disponível na licença Basic
+- **Exportados como PDF ou PNG**: via **Share → Export**. Os relatórios PDF e PNG exigem licença Platinum ou Enterprise (ou o trial ativado na seção 8.6); a exportação CSV de Discover sessions está disponível na licença Basic
 - **Incorporados em páginas externas**: via iframe com o link de embed gerado pelo Kibana
  
 ### Lab — criando um dashboard com dados de voos
@@ -127,18 +133,18 @@ Dashboards podem ser:
 > Usa o sample data **Kibana Sample Data Flights** (`kibana_sample_data_flights`).
  
 1. Acesse **Menu → Dashboards → Create dashboard**
-2. Clique em **Add panel → Lens**
+2. Clique em **Add → Create visualization** para abrir o Lens
 3. No Lens, selecione a Data View **Kibana Sample Data Flights**
 4. Arraste o campo `timestamp` para o eixo X e `FlightDelayMin` (Average) para o eixo Y
-5. Selecione o tipo de gráfico **Line** — você verá o atraso médio de voos ao longo do tempo
+5. No seletor **Visualization type**, escolha **Line** — você verá o atraso médio de voos ao longo do tempo
 6. Clique em **Save and return**
-7. Adicione um segundo painel: **Add panel → Lens**
+7. Adicione um segundo painel: **Add → Create visualization**
    - Crie um gráfico de barras com `Carrier` no eixo X e contagem de documentos no eixo Y
    - Ordene pelo maior número de voos
-8. Adicione um terceiro painel: **Add panel → Lens**
+8. Adicione um terceiro painel: **Add → Create visualization**
    - Selecione o tipo **Metric**
    - Arraste `AvgTicketPrice` com agregação **Average** — exibe o preço médio dos tickets
-9. Adicione um painel **Markdown** com o título `## Dashboard de Voos`
+9. Adicione um painel de texto: **Add → New panel → Markdown Text**, escreva `## Dashboard de Voos` e clique em **Apply**
 10. Aplique um filtro global no dashboard clicando em **Add filter**: `Cancelled: false`
 11. Observe como todos os painéis respondem ao filtro simultaneamente
 12. Salve o dashboard com o nome `Análise de Voos`
@@ -208,13 +214,13 @@ Este lab usa os dois sample data com campos geoespaciais: **Flights** (rotas de 
 **Passo 2 — Adicionar a camada de destinos como clusters:**
  
 1. Clique em **Add layer**
-2. Selecione **Clusters and grids**
+2. Selecione **Clusters**
 3. Selecione a Data View **Kibana Sample Data Flights**
 4. No campo **Geospatial field**, selecione `DestLocation`
 5. Clique em **Add and continue**
 6. Em **Layer settings**, defina o nome como `Destinos`
 7. Em **Scaling**, mantenha o tipo **Clusters** — isso agrupará destinos próximos em um único marcador com a contagem de voos
-8. Clique em **Save & close**
+8. Clique em **Keep changes**
  
 **Passo 3 — Adicionar a camada de origens como pontos:**
  
@@ -225,7 +231,7 @@ Este lab usa os dois sample data com campos geoespaciais: **Flights** (rotas de 
 5. Clique em **Add and continue**
 6. Em **Layer settings**, defina o nome como `Origens`
 7. Em **Tooltip fields**, adicione os campos `Origin`, `Carrier` e `FlightNum` — esses campos aparecerão ao clicar em um ponto
-8. Clique em **Save & close**
+8. Clique em **Keep changes**
  
 **Passo 4 — Explorar o mapa:**
  
@@ -264,8 +270,8 @@ Este lab usa os dois sample data com campos geoespaciais: **Flights** (rotas de 
 4. No campo **Geospatial field**, selecione `geo.coordinates`
 5. Clique em **Add and continue**
 6. Em **Layer settings**, defina o nome como `Intensidade de acessos`
-7. Ajuste a opacidade para **0.8** para melhor visualização
-8. Clique em **Save & close**
+7. Ajuste a opacidade para **80%** para melhor visualização
+8. Clique em **Keep changes**
  
 **Passo 3 — Adicionar filtro por erros:**
  
@@ -338,16 +344,14 @@ Neste lab vamos criar um job de detecção de anomalias que monitora o volume de
  
 **Passo 1 — Acessar o Machine Learning:**
  
-1. Acesse **Menu → Analytics → Machine Learning**
-2. Clique na aba **Anomaly Detection**
-3. Clique em **Create job**
+1. Acesse **Menu → Analytics → Machine Learning** ou pesquise **Anomaly Detection Jobs** na busca global
+2. Abra a página **Anomaly Detection Jobs**. Desde a 9.1, a lista de jobs também fica em **Stack Management → Anomaly Detection Jobs**
+3. Clique em **Create anomaly detection job**
  
 **Passo 2 — Selecionar os dados:**
  
-1. Selecione a Data View **Kibana Sample Data Logs**
-2. O Kibana vai analisar os dados e mostrar um preview da distribuição temporal
-3. Ajuste o seletor de tempo para cobrir o período completo dos sample data — clique em **Use full data** ou defina manualmente
-4. Clique em **Next**
+1. Na tela **Select data view or saved Discover session**, selecione a Data View **Kibana Sample Data Logs**
+2. O Kibana pode sugerir a configuração pronta dos web logs. Neste lab vamos montar o job à mão, então siga para a lista de wizards
  
 **Passo 3 — Escolher o tipo de job:**
  
@@ -357,7 +361,7 @@ O Kibana oferece três tipos de wizard:
 - **Multi metric**: monitora várias métricas ao mesmo tempo, com particionamento por um campo.
 - **Population**: detecta comportamento anômalo de entidades individuais comparando com o grupo.
  
-Selecione **Single metric** para este lab.
+Selecione **Single metric** para este lab. Na tela seguinte, clique em **Use full data** para cobrir todo o período dos sample data e depois em **Next**.
  
 **Passo 4 — Configurar o job:**
  
@@ -370,8 +374,8 @@ Selecione **Single metric** para este lab.
  
 1. Defina o **Job ID** como `web-logs-volume-anomaly`
 2. Em **Job description**, escreva: `Detecção de anomalias no volume de requisições por hora`
-3. Marque **Enable model plot** — isso permite visualizar o intervalo esperado no gráfico além dos pontos de anomalia
-4. Clique em **Next** → **Next** → **Create job and start datafeed**
+3. Confira se **Enable model plot** está marcado (no wizard Single metric ele já vem ligado) — isso permite visualizar o intervalo esperado no gráfico além dos pontos de anomalia
+4. Clique em **Next** até a tela de resumo, deixe **Start immediately** ligado e clique em **Create job**
  
 **Passo 6 — Acompanhar o processamento:**
  
@@ -430,7 +434,7 @@ PUT /novo-indice
 **Atalhos úteis:**
 - `Ctrl + Enter`: executa a query atual
 - `Ctrl + /`: comenta/descomenta a linha
-- Clique na seta verde ao lado da query para executar
+- Clique no botão de executar (▶) ao lado da query
  
 ### Acesso
  
@@ -509,8 +513,8 @@ A gestão de controle de acesso do Elastic Stack é feita pelo Kibana via Roles 
 1. Acesse **Menu → Stack Management → Security → Roles → Create role**
 2. Defina um nome para a role: `role_readonly_logs`
 3. Em **Index privileges**, adicione o padrão `kibana_sample_data_logs` e marque apenas `read` e `view_index_metadata`
-4. Em **Kibana privileges**, selecione o Space `Default` e marque `Read` para **Discover** e **Dashboard**
-5. Salve a role
+4. Na seção **Kibana**, clique em **Assign to space**, escolha o space `Default`, selecione **Customize** e marque `Read` em **Discover** e **Dashboard**; confirme com **Assign to space**
+5. Clique em **Create role**
 6. Acesse **Stack Management → Security → Users → Create user**
 7. Preencha nome `usuario_restrito`, senha e associe a role `role_readonly_logs`
 8. Em uma aba anônima, acesse o Kibana com o novo usuário e verifique:
@@ -873,15 +877,15 @@ systemctl disable --now metricbeat
  
 O Kibana possui um sistema nativo de alertas baseado em **Rules** — condições que são verificadas periodicamente e disparam **Actions** quando a condição é atendida.
  
-**Caminho**: Menu → Stack Management → Rules → Create rule
+**Caminho**: Menu → Stack Management → Alerts and Insights → Rules → Create rule
  
 ### Tipos de regras disponíveis
  
-- **Threshold**: alerta quando um valor ultrapassa um limite — ex: CPU média acima de 80% por 5 minutos
+- **Index threshold**: alerta quando um valor ultrapassa um limite — ex: CPU média acima de 80% por 5 minutos
 - **Anomaly detection**: alerta baseado em jobs de Machine Learning
 - **Elasticsearch query**: alerta quando uma query retorna um número de documentos acima ou abaixo de um limite
 - **Log threshold**: alerta sobre volume de logs que correspondem a um padrão
-- **Uptime / Synthetics**: alerta quando um serviço fica indisponível
+- **Synthetics monitor status**: alerta quando um serviço fica indisponível
  
 ### Actions
  
