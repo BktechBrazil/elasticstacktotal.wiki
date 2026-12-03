@@ -38,7 +38,7 @@ Todos os comandos, arquivos de configuração e telas desta apostila foram escri
 | Elasticsearch | 3 instâncias na mesma máquina, com portas HTTP **9200**, **9201** e **9202** |
 | Kibana | Porta **5601** |
 
-> O capítulo de **Search** conecta o cluster ao Elastic Inference Service pelo Cloud Connect, o que exige uma conta na Elastic Cloud (criada durante o laboratório).
+> No capítulo 11, o cluster é atualizado da versão 9.4.0 para a 9.4.10.
 
 ---
 
@@ -73,7 +73,7 @@ Todos os comandos, arquivos de configuração e telas desta apostila foram escri
 | 08 | [08 ‐ Kibana (Visualização de dados e Gerenciamento da Stack)](https://github.com/BktechBrazil/elasticstacktotal/wiki/08-%E2%80%90-Kibana-(Visualiza%C3%A7%C3%A3o-de-dados-e-Gerenciamento-da-Stack)) | Discover, dashboards, Canvas, Maps, machine learning, Dev Tools, Stack Management, usuários e roles, Stack Monitoring, alertas e regras |
 | 09 | [09 ‐ Observabilidade](https://github.com/BktechBrazil/elasticstacktotal/wiki/09-%E2%80%90-Observabilidade) | Logs, Infrastructure, APM, Synthetics, User Experience, alertas e Cases; instalação do APM Server e instrumentação de uma aplicação Django |
 | 10 | [10 ‐ Security](https://github.com/BktechBrazil/elasticstacktotal/wiki/10-%E2%80%90-Security) | Elastic Security (SIEM, Endpoint, regras de detecção, Attack Discovery, Threat Intelligence, Workflows e Cases), MITRE ATT&CK e investigação com Timeline |
-| 11 | [11 ‐ Search](https://github.com/BktechBrazil/elasticstacktotal/wiki/11-%E2%80%90-Search) | BM25, embeddings, ELSER, E5, `semantic_text`, busca híbrida com RRF, RAG, Cloud Connect e EIS, AI Assistant, Agent Builder e Playground |
+| 11 | [11 ‐ Operação ‐ Reindex, Snapshot e Atualização](https://github.com/BktechBrazil/elasticstacktotal/wiki/11-%E2%80%90-Opera%C3%A7%C3%A3o-%E2%80%90-Reindex,-Snapshot-e-Atualiza%C3%A7%C3%A3o) | Quando reindexar e como trocar o índice sem parar a aplicação, snapshot e restore, SLM e atualização do cluster um node de cada vez |
 
 ---
 
