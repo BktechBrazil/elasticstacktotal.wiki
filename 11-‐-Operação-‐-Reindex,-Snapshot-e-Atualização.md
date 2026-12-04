@@ -1,3 +1,41 @@
+## Antes de começar — liberando memória
+
+A VM chega à última aula com muita coisa rodando desde as aulas 7 a 9: o Elastic Agent com o Fleet Server, o APM Server, a aplicação Django e, se ficou aberto, o Logstash. Hoje só precisamos dos três nodes, do Kibana e do Metricbeat do Stack Monitoring. Parar o resto libera memória e deixa os reinícios dos nodes mais tranquilos.
+
+Como `root`, veja quanto de memória está em uso e quais processos usam mais:
+
+```bash
+free -h
+ps aux --sort=-rss | head -8
+```
+
+Pare o que a aula de hoje não usa:
+
+```bash
+pkill -f apm-server
+pkill -f "manage.py runserver"
+pkill -f logstash
+systemctl stop elastic-agent
+```
+
+Se algum desses programas já estiver parado, o comando correspondente não faz nada.
+
+O job de Machine Learning da aula 8 também ocupa memória enquanto está aberto. No Console do Kibana, feche todos os jobs:
+
+```http
+POST /_ml/anomaly_detectors/_all/_close
+```
+
+Confira de novo:
+
+```bash
+free -h
+```
+
+Na coluna `available`, a memória disponível deve ter subido. Os três nodes continuam ocupando cerca de 4 GB de heap cada, como configurado no capítulo 2.
+
+---
+
 ## 11.1 - Reindex: quando e como
  
 O `_reindex` copia documentos de um índice para outro. Parece simples, mas é a ferramenta que resolve um dos problemas mais comuns no dia a dia: **algumas configurações de um índice não podem ser mudadas depois que ele foi criado**. Quando isso acontece, o caminho é criar um índice novo, do jeito certo, e copiar os dados para ele.
@@ -19,7 +57,6 @@ Antes de reindexar, confira se a mudança não pode ser feita no próprio índic
 | Número de shards | `_split` ou `_shrink`, mais rápidos que o reindex | Atalho |
 | Aplicar um ingest pipeline nos documentos que já existem | `_update_by_query` com o pipeline (capítulo 7.6) | Não |
 | Usar um campo de outro jeito só na hora da busca | Runtime field | Não |
-| Trazer dados de outro cluster | `_reindex` a partir do cluster remoto | **Sim** |
  
 A regra prática: **o que muda como o dado foi gravado exige reindex**. O Elasticsearch grava cada campo de um jeito, de acordo com o tipo e o analyzer. Mudar isso depois exigiria regravar todos os documentos, e é exatamente isso que o reindex faz.
  
@@ -256,7 +293,7 @@ Com milhões de documentos, o reindex pode levar horas. Quatro cuidados:
 | Cuidado | Como |
 |---|---|
 | Não esperar a resposta | `wait_for_completion=false`: o reindex roda em segundo plano e devolve um número de tarefa |
-| Acompanhar e cancelar | API `_tasks` |
+| Acompanhar, acelerar ou cancelar | API `_tasks` e `_rethrottle` |
 | Não sobrecarregar o cluster | `requests_per_second` limita a velocidade |
 | Ir mais rápido | `slices=auto` divide o trabalho em partes que rodam ao mesmo tempo |
  
@@ -276,12 +313,8 @@ A resposta traz apenas o campo `task`, com o número da tarefa. Acompanhe o anda
 GET /_tasks?actions=*reindex&detailed=true
 ```
  
-Em `status`, compare `created` com `total`. Execute de novo algumas vezes e veja o número subir. Para tirar o limite de velocidade de uma tarefa que já está rodando, troque `<task_id>` pelo número devolvido:
- 
-```http
-POST /_reindex/<task_id>/_rethrottle?requests_per_second=-1
-```
- 
+Em `status`, compare `created` com `total`. Execute de novo algumas vezes e veja o número subir. A cópia leva cerca de meio minuto; quando ela termina, a tarefa some da lista.
+
 Quando terminar, confira e apague a cópia:
  
 ```http
@@ -314,13 +347,17 @@ O repositório do tipo `fs` é uma pasta que todos os nodes enxergam. No curso, 
 mkdir -p /opt/elastic/snapshots
 ```
  
-Cada node precisa autorizar essa pasta na configuração `path.repo`. Acrescente a linha ao `elasticsearch.yml` dos três:
- 
+Cada node precisa autorizar essa pasta na configuração `path.repo`. O comando abaixo acrescenta a linha ao `elasticsearch.yml` dos três nodes, e só se ela ainda não estiver lá. Uma linha repetida impediria o node de subir:
+
 ```bash
-echo 'path.repo: ["/opt/elastic/snapshots"]' >> /opt/elastic/elastic-node1/config/elasticsearch.yml
-echo 'path.repo: ["/opt/elastic/snapshots"]' >> /opt/elastic/elastic-node2/config/elasticsearch.yml
-echo 'path.repo: ["/opt/elastic/snapshots"]' >> /opt/elastic/elastic-node3/config/elasticsearch.yml
+for n in 1 2 3; do
+  f=/opt/elastic/elastic-node$n/config/elasticsearch.yml
+  grep -q '^path.repo' $f || echo 'path.repo: ["/opt/elastic/snapshots"]' >> $f
+done
+grep path.repo /opt/elastic/elastic-node*/config/elasticsearch.yml
 ```
+
+A última linha deve mostrar uma linha `path.repo` para cada node.
  
 A configuração só vale depois de reiniciar o node. Reinicie **um node de cada vez**, sempre esperando o cluster voltar ao verde antes do próximo. Assim o cluster continua no ar. Comece pelo node 3:
  
@@ -337,7 +374,9 @@ No Console, aguarde o status voltar a `green`:
 GET /_cat/health?v
 ```
  
-Repita para o node 2 e, por último, para o node 1, trocando o número no `cd`. Depois, confira se os três nodes leram a configuração:
+Repita para o node 2 e, por último, para o node 1, trocando o número no `cd`. O Kibana se conecta ao cluster pelo node 1: enquanto ele reinicia, o Console fica alguns segundos sem responder. Aguarde e atualize a página.
+
+Depois, confira se os três nodes leram a configuração:
  
 ```http
 GET /_nodes/settings?filter_path=nodes.*.name,nodes.*.settings.path.repo
@@ -515,8 +554,8 @@ O node com `*` na coluna `master` deve ser **o último** a ser atualizado, para 
  
 ### 11.3.3 - Laboratório: baixando a versão nova
  
-Os pacotes têm algumas centenas de megabytes. Como `elastic`, baixe uma vez só o Elasticsearch e o Kibana:
- 
+Os dois pacotes somam cerca de 1,3 GB. Como `elastic`, baixe uma vez só o Elasticsearch e o Kibana:
+
 ```bash
 cd /opt/elastic
 wget https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.4.10-linux-x86_64.tar.gz
@@ -529,7 +568,7 @@ Crie a pasta onde as instalações antigas vão ficar guardadas:
 mkdir -p /opt/elastic/backup-9.4.0
 ```
  
-> A pasta de backup fica fora do padrão `elastic-node*`. Assim, a integração do capítulo 8.9, que lê os logs em `/opt/elastic/elastic-node*/logs/`, não coleta os logs antigos por engano.
+> A pasta de backup fica fora do padrão `elastic-node*`. Assim, comandos como o `grep` do 11.2.1 continuam vendo só os três nodes em uso.
  
 ### 11.3.4 - Laboratório: atualizando os nodes, um de cada vez
  
@@ -555,6 +594,12 @@ O `_flush` grava em disco o que ainda estava só na memória. Assim, o node volt
 ```bash
 kill $(cat /opt/elastic/elastic-node3/pid)
 sleep 15
+ps aux | grep [e]lastic-node3
+```
+
+O `ps` não deve mostrar nada. Se ainda aparecer o processo, aguarde mais alguns segundos e repita o `ps`. Com o node parado, guarde a instalação:
+
+```bash
 mv /opt/elastic/elastic-node3 /opt/elastic/backup-9.4.0/
 ```
  
@@ -598,7 +643,7 @@ GET /_cat/health?v
  
 O `null` volta a configuração ao padrão. Repita o `_cat/health` até o status ficar `green`.
  
-**Repita os cinco passos para o node 2 e depois para o node 1**, trocando `elastic-node3` por `elastic-node2` e `elastic-node1`. Só comece o próximo node com o cluster verde.
+**Repita os cinco passos para o node 2 e depois para o node 1**, trocando `elastic-node3` por `elastic-node2` e `elastic-node1`. Só comece o próximo node com o cluster verde. Como no 11.2.1, o Console fica alguns segundos sem responder enquanto o node 1 está parado.
  
 ### 11.3.5 - Laboratório: atualizando o Kibana
  
@@ -650,7 +695,7 @@ GET /_cat/nodes?v&h=name,version,master
  
 2. No Kibana, abra o menu de ajuda (o ícone **?** no canto superior direito): a versão mostrada deve ser a **9.4.10**
 3. Abra o dashboard `Análise de Voos` e o Discover: os dados continuam lá
-4. Em **Fleet → Agents**, o Agent continua **Healthy**, ainda na 9.4.0
+4. Em **Stack Monitoring**, o Metricbeat do 8.9 continua enviando os dados, ainda na 9.4.0
  
 Quando tudo estiver conferido, a pasta `/opt/elastic/backup-9.4.0` pode ser apagada para liberar espaço. Em produção, ela costuma ser mantida até a próxima janela de manutenção.
  
@@ -659,6 +704,7 @@ Quando tudo estiver conferido, a pasta `/opt/elastic/backup-9.4.0` pode ser apag
 | Sintoma | Verificação |
 |---|---|
 | O node não sobe depois da troca | O log em `/opt/elastic/elastic-node3/logs/cluster-lab.log`. Confira se as pastas `config` e `data` foram copiadas |
+| O node não sobe depois do `path.repo` | Uma linha `path.repo` repetida no `elasticsearch.yml`: deixe só uma |
 | O cluster fica amarelo e não volta ao verde | Confira se o Passo 5 foi feito: sem ele, as réplicas não são alocadas |
 | O Kibana não abre | O `kibana.yml` foi copiado? Confira o log em `/opt/elastic/kibana/logs/kibana.log` |
 | `Kibana server is not ready yet` | O Kibana está atualizando os próprios dados. Aguarde dois minutos e atualize |
